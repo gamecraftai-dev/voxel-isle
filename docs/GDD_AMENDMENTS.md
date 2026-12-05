@@ -10,5 +10,5 @@ Changes GDD 14.10 (Settings), 16.2 (Lighting) and 17 (performance).
 - Original GDD 14.10 limit "Ultra only on devices with 8 GB RAM or more" is kept unless the owner says otherwise.
 - Other tiers keep GDD 16.2: blob shadows for creatures, directional shadows for player and large creatures on the upper tiers.
 
-## Not covered by the GDD, awaiting owner decision
-- Extra skins, clothes and tool skins beyond GDD 4.1 character creation (skin tone 8, hair 6, shirt 12, pants 12, cloak 6) and 8.2 tools. Not building until Main confirms.
+## A2. Customization scope (owner decision relayed by Main, Dec 5 2026, 17:04 UTC)
+GDD 4.1 character creation and 8.2 tool tiers are enough. No extra skin, outfit or tool-skin packs, no new customization scope. Existing clothing and tool visuals are made as good as possible with the CC0 assets on hand.
