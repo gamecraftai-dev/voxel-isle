@@ -3,7 +3,7 @@ extends RefCounted
 ## Seeded island terrain (GDD 2.2, 2.3). Heights come from noise only, so the same seed always gives the same island.
 ## Units: blocks. A block at integer height h fills y in [h, h+1). Sea level: water surface at y = 0.
 
-enum Block { AIR, GRASS, DIRT, STONE, SAND, GRAVEL, SNOW }
+enum Block { AIR, GRASS, DIRT, STONE, SAND, GRAVEL, SNOW, CLAY, LOG, LEAVES, PLANK, STONE_BRICK, GLASS, SANDSTONE }
 
 const SEED: int = 20261205
 const ISLAND_RADIUS: float = 1536.0
@@ -18,6 +18,13 @@ const BLOCK_COLORS: Array[Color] = [
 	Color(0.88, 0.82, 0.58),
 	Color(0.50, 0.48, 0.46),
 	Color(0.95, 0.97, 1.00),
+	Color(0.62, 0.45, 0.38),
+	Color(0.38, 0.27, 0.16),
+	Color(0.20, 0.50, 0.18),
+	Color(0.70, 0.52, 0.30),
+	Color(0.45, 0.45, 0.48),
+	Color(0.75, 0.88, 0.92),
+	Color(0.82, 0.74, 0.50),
 ]
 
 static var _cont: FastNoiseLite

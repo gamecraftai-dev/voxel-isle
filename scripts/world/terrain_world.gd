@@ -21,6 +21,7 @@ var _mutex: Mutex = Mutex.new()
 var _sem: Semaphore = Semaphore.new()
 var _jobs: Array[Vector3i] = []
 var _lod_jobs: Array[Vector2i] = []
+var _rebuild_jobs: Array[Vector2i] = []
 var _done: Array[Dictionary] = []
 var _busy: bool = false
 var _quit: bool = false
@@ -66,10 +67,32 @@ func set_render_distance(chunks_count: int) -> void:
 	render_distance = clampi(chunks_count, 2, 6)
 	_last_center = Vector2i(1 << 30, 1 << 30)
 
+## Sets one block (AIR breaks it), then rebuilds the chunk and any neighbour chunk it touches. Returns the chunk key.
+func edit_block(x: int, y: int, z: int, block: int) -> Vector2i:
+	var key: Vector2i = BlockEdits.set_block(x, y, z, block)
+	var lx: int = x - key.x * SIZE
+	var lz: int = z - key.y * SIZE
+	var touched: Array[Vector2i] = [key]
+	if lx == 0:
+		touched.append(key + Vector2i(-1, 0))
+	if lx == SIZE - 1:
+		touched.append(key + Vector2i(1, 0))
+	if lz == 0:
+		touched.append(key + Vector2i(0, -1))
+	if lz == SIZE - 1:
+		touched.append(key + Vector2i(0, 1))
+	_mutex.lock()
+	for k: Vector2i in touched:
+		if chunks.has(k) and not _rebuild_jobs.has(k):
+			_rebuild_jobs.append(k)
+	_mutex.unlock()
+	_sem.post()
+	return key
+
 ## True when no jobs or results are pending.
 func is_settled() -> bool:
 	_mutex.lock()
-	var pending: int = _jobs.size() + _lod_jobs.size() + _done.size()
+	var pending: int = _jobs.size() + _lod_jobs.size() + _rebuild_jobs.size() + _done.size()
 	var busy: bool = _busy
 	_mutex.unlock()
 	return pending == 0 and not busy
@@ -142,7 +165,13 @@ func _worker() -> void:
 			var chunk_job: Vector3i = Vector3i.ZERO
 			var lod_job: Vector2i = Vector2i.ZERO
 			var kind: int = 0
-			if not _jobs.is_empty():
+			var rebuild: bool = false
+			if not _rebuild_jobs.is_empty():
+				var rk: Vector2i = _rebuild_jobs.pop_front()
+				chunk_job = Vector3i(rk.x, rk.y, 0)
+				kind = 1
+				rebuild = true
+			elif not _jobs.is_empty():
 				chunk_job = _jobs.pop_front()
 				kind = 1
 			elif not _lod_jobs.is_empty():
@@ -153,9 +182,14 @@ func _worker() -> void:
 			if kind == 0:
 				break
 			if kind == 1:
-				data = ChunkMesher.build(chunk_job.x, chunk_job.y, chunk_job.z <= NEAR_RADIUS * NEAR_RADIUS)
+				var coll: bool = chunk_job.z <= NEAR_RADIUS * NEAR_RADIUS
+				if BlockEdits.region_has_edits(chunk_job.x, chunk_job.y):
+					data = EditMesher.build(chunk_job.x, chunk_job.y, BlockEdits.region_snapshot(chunk_job.x, chunk_job.y), coll)
+				else:
+					data = ChunkMesher.build(chunk_job.x, chunk_job.y, coll)
 				data["key"] = Vector2i(chunk_job.x, chunk_job.y)
 				data["lod"] = false
+				data["replace"] = rebuild
 			else:
 				data = LodMesher.build(lod_job.x, lod_job.y)
 				data["key"] = lod_job
@@ -178,7 +212,13 @@ func _add_mesh(data: Dictionary) -> void:
 	var key: Vector2i = data["key"]
 	var is_lod: bool = data["lod"]
 	var store: Dictionary = lod_tiles if is_lod else chunks
-	if store.has(key) or (data["verts"] as PackedVector3Array).is_empty():
+	var replace: bool = data.get("replace", false)
+	if store.has(key):
+		if not replace:
+			return
+		(store[key] as Node).queue_free()
+		store.erase(key)
+	if (data["verts"] as PackedVector3Array).is_empty():
 		return
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
