@@ -1,0 +1,25 @@
+; Engine configuration file. VOXEL ISLE: The Silent Tribe. Godot 4.7.2 stable.
+config_version=5
+
+[application]
+config/name="VOXEL ISLE"
+config/description="VOXEL ISLE: The Silent Tribe, Part 1"
+run/main_scene="res://scenes/test_scene.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+config/version="0.1.0"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=6
+
+[internationalization]
+locale/translations=PackedStringArray("res://translations/strings.en.translation", "res://translations/strings.ar.translation")
+locale/fallback="en"
+
+[rendering]
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true

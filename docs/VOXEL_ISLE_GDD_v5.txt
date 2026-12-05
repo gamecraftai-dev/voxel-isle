@@ -1,0 +1,1045 @@
+GAME DESIGN DOCUMENT
+Working Title: VOXEL ISLE: The Silent Tribe
+Version: 5.0 (Part 1 Scope, Final Consolidated Edition)
+Engine: Godot 4.x (latest stable 4.x), GDScript 2.0
+Dimension: 3D, voxel (blocky) style
+Platform: Android only
+Distribution: Signed APK, downloaded directly from MediaFire and GitHub Releases. Not published on Google Play.
+Architectures: arm64-v8a and armeabi-v7a
+Languages: English and Arabic (both required before release)
+Team: One owner (sole approver) and an AI development assistant
+
+==============================================================
+0. DOCUMENT CONTROL
+==============================================================
+
+0.1 Purpose
+This document is the single source of truth for the game's design, story, content, sources, controls, technical rules, and development process. Any developer, human or AI, must read the entire document before writing any code. If a casual message conflicts with this document, this document wins until the owner approves a written change.
+
+0.2 Owner
+The owner is the sole approver. The owner tests every module on a real Android device and replies "approved" to freeze it, or returns it with notes.
+
+0.3 Status Labels
+- [CORE]: must exist in Part 1.
+- [PLANNED]: designed now, built in a later module.
+- [OPTIONAL]: built only if time and performance allow.
+
+0.4 Scope
+This document covers Part 1 in full. Part 1 is designed for roughly 20 to 30 days of casual play, or about 5 days of continuous play. It ends with a cliffhanger that opens Part 2, which is out of scope.
+
+0.5 Change Rule
+Every change is recorded in the Changelog (Section 24) with the date, section number, reason, and affected modules.
+
+0.6 Non-Negotiable Rules
+- Every asset must have a recorded license that permits commercial and non-commercial use (Section 21).
+- No copyrighted or trademarked content from any commercial game or franchise.
+- Creature names, designs, story, and text are original to this project.
+
+==============================================================
+1. VISION
+==============================================================
+
+1.1 One-Sentence Pitch
+You wash ashore on a vast, abandoned island full of dinosaurs, dragons, and creatures that hunt only at night. Survive, build, tame, and explore, and uncover the story of a people who vanished a century ago, and of whatever came from the sea to erase them.
+
+1.2 Core Fantasy
+You are a castaway with a broken ship, a rusted hatchet, and a sealed letter written in a language you cannot read. The island is beautiful and deadly. Every cave hides something, every ruin has a voice, and every clue points toward one question: who destroyed the people who lived here, and why did your ship arrive now?
+
+1.3 Emotional Arc of Part 1
+- Opening: fear, hunger, loneliness.
+- Early game: discovery, the first tamed creature, pride in a shelter.
+- Mid game: awe at the island's scale, dread in the caves, attachment to tamed creatures.
+- Late game: the truth about the vanished people, and a discovery that makes the player doubt who the real threat is.
+
+1.4 Design Pillars
+1. Survival in every moment: food, water, warmth, health, and fear always matter.
+2. A huge, handcrafted world: about three times the size of a standard large survival island. Exploration is the reward.
+3. Dinosaurs, dragons, and night: the bestiary is the heart of the game, and the night is a different world.
+4. Story through discovery: the mystery is revealed through evidence the player gathers, not long cutscenes.
+5. Built for real phones: mid-range and high-end Android devices are the target, with graphics settings that scale to the device.
+6. One-hand play: every essential action is reachable with a thumb.
+
+1.5 Non-Goals for Part 1
+- No online multiplayer, accounts, servers, cloud saves, or network calls.
+- No ads, in-app purchases, or analytics.
+- No mod support.
+- No Part 2 content. The answer to the mystery is deferred.
+
+==============================================================
+2. SETTING: MORROW VELL [CORE]
+==============================================================
+
+2.1 Name
+The island is called Morrow Vell. Its original people called it Ysolde, meaning "the one that listens."
+
+2.2 Size and Scale
+- Playable land: about 3,072 by 3,072 blocks at ground level, roughly three times a standard large survival island.
+- Surrounded by an open ocean with a playable sea floor, a reef ring, and a drowned harbor.
+- Peak elevation: 280 blocks above sea level. Deepest cave floor: 90 blocks below sea level.
+- Seven land regions and two sea regions (Section 5).
+- Module 3 measures the real walking time. Crossing the island on foot at normal speed without stopping should take about 25 to 35 minutes.
+
+2.3 Terrain Generation
+- Terrain is generated from a seeded noise function. The same seed always produces the same island.
+- Part 1 uses one fixed seed, so every player reaches the same landmarks.
+- Chunks are 16 by 16 by 64 blocks.
+- Beyond the render distance, distant terrain uses a simplified LOD mesh so the horizon remains visible.
+- Terrain generation runs on a worker thread (Section 18).
+
+2.4 Visual Identity
+- Voxel blocks with flat-shaded faces, subtle edge highlights, and a clean, readable silhouette.
+- Palette: turquoise shallows, deep forest green, sun-bleached sand, dusky purple caves, crimson plains, pale moon at night.
+- Each region has its own sky color, fog density, ambient sound, and music variation.
+- Night is darker and more dangerous. Caves use warm torchlight that contrasts with the cold surface.
+
+2.5 Audio Identity
+- A recurring melody, "The Silent Tribe Theme," reinterpreted in each region.
+- Ambient layers: wind, surf, jungle birds, distant roars, cave drips, and a low hum near ancient relics.
+- Each creature species has 2 to 3 distinct vocalizations.
+
+==============================================================
+3. STORY: THE SILENT TRIBE [CORE]
+==============================================================
+
+3.1 Prologue
+The Halcyon, a small sailing ship, broke on the reef during a storm. The player is its only survivor, washed onto a white beach at dawn. Inside a waterproof pouch in the player's coat is a sealed letter. The seal bears the player's name, written in a hand the player does not recognize, in a language the player cannot read. The player does not remember writing it, or why it was addressed to them.
+
+3.2 The Kaelari
+A century ago, a people called the Kaelari lived across Morrow Vell. They built terraced villages on the mountain slopes, carved a network of ceremonial caves, and raised stone monoliths called Listeners. The Listeners preserved the voices of the dead. On festival nights, they played back the recordings so the village could hear its ancestors speak.
+
+One season, the villages fell silent. There is no clear record of war, no mass grave, and no explanation. What remains is ruins, ledgers that stop mid-sentence, and a warning carved into stone in many places: "Do not wake the Listeners."
+
+3.3 The Player's Connection
+The player's name is on the letter, which means someone expected the player. Kaelari glyphs the player gradually learns to read contain the same name, written a hundred years earlier. The island knows the player. Part 1 never explains why, and that question drives the whole story.
+
+3.4 Story Beats (Part 1)
+
+Beat 1, The Wreck (Shoreline): The player finds the old dock, weathered signposts in Kaelari script, and the first carved warning. A child's toy carved from driftwood lies half-buried in the sand, marked with the same spiral found later in the caves.
+
+Beat 2, The Terraces (Jungle Terraces): Abandoned villages stand with houses intact. Ledgers and tally sheets show a population that disappears abruptly. The final entries mention food shortages, sickness, and "the sound from the north."
+
+Beat 3, The Caverns (Underground): Ceremonial murals show the Kaelari fleeing into the caves at night, with something large and unseen behind them. Every mural ends at the same symbol: a black spiral. In several murals a small girl stands apart from the crowd, facing the sea. Her face is never finished.
+
+Beat 4, The Listeners (Highlands and Crimson Plains): Each monolith has a relic socket. Collecting a relic from each of three regions opens the Sanctum. The first activated Listener plays a short recording: a Kaelari voice describes the night the villages went silent. The attackers came by sea, and the villagers chose to hide rather than fight, because they believed the thing in the water could not be fought.
+
+Beat 5, The Vanished Ships (Sunken Harbor): In the drowned port, the player finds the hulls of foreign ships with no crew and sealed logs. One log bears the black spiral. The logs are about a century old, the same age as the silence.
+
+Beat 6, The Last Archive (Sanctum, Part 1 Finale): Beneath the largest monolith lies the Kaelari's final archive. Its last recording is by the last living Kaelari, a woman who speaks to whoever will wake the island next. She says the foreign survivors were not monsters. They were refugees from another island, who came believing the Kaelari could call something back from the sea and turn it away from their shores. Her final words: "They are still out there. And they have seen your ship."
+
+3.5 Part 1 Ending (Cliffhanger)
+When the player hears the final recording, the screen fades to open sea at night. A black spiral floats on the surface near the wreck of the Halcyon and turns slowly toward the shore. A title card reads: "Part 1 Complete. To be continued."
+
+The player is never told who destroyed the Kaelari. Part 1 supports two explanations with evidence, and neither is confirmed:
+- Explanation A: the foreign refugees committed the massacre out of fear and desperation.
+- Explanation B: something from the sea took the Kaelari, and the refugees were fleeing it.
+
+3.6 Supporting Characters
+- The Last Kaelari (archive voice): a wise woman heard in recordings, never seen in person.
+- The Harbor Ghost: a silent Kaelari spirit at the Sunken Harbor. It never speaks. It trades relics for pearls, and its gestures show what it wants.
+- The Girl in the Murals: appears in caves and recordings. Never explained in Part 1.
+
+3.7 Story Delivery
+- Ledgers and logs: found in houses, ships, and archives. Maximum 120 words each.
+- Carved inscriptions: read by collecting glyph stones and matching them to the Kaelari script.
+- Murals: revealed as the player explores each cave section.
+- Listener recordings: three main recordings, unlocked by relics.
+- Cutscenes: at most two in Part 1, each under 45 seconds, using still images and text only.
+- All story text exists in English and Arabic, written natively in each language, not as literal translation.
+
+3.8 Story Writing Rules
+- Never explain a mystery directly when a clue can imply it.
+- Every piece of evidence supports both explanations until the finale.
+- No text block longer than 120 words.
+- No character speaks more than three lines without an interaction.
+- The Girl in the Murals is never explained in Part 1.
+
+==============================================================
+4. THE PLAYER [CORE]
+==============================================================
+
+4.1 Appearance
+- Blocky humanoid, about 1.8 blocks tall, built from a shared humanoid rig.
+- Character creation: skin tone (8 options), hair style (6), shirt color (12), pants color (12), cloak color (6).
+- Appearance can be changed later at a Mirror Pool.
+
+4.2 Stats
+- Health: 100, rising to 150 with relic upgrades.
+- Hunger: 100. Drains 1 point every 25 seconds at rest, faster when active.
+- Thirst: 100. Drains 1 point every 18 seconds at rest, faster in heat.
+- Stamina: 100. Regenerates 12 points per second when not sprinting, swimming, or attacking.
+- Warmth: 100. Changes with region, time, and weather. Below 30, health drains.
+- Fear: 0 to 100 (Section 9.4).
+- Oxygen: appears only while underwater (Section 5.9 and 8.7).
+
+4.3 Movement
+- Walk: default speed.
+- Sprint: 1.6 times walk speed, drains stamina.
+- Crouch: half height, quieter steps. Used to sneak past night creatures.
+- Jump: one jump, no double jump.
+- Swim: 0.5 times walk speed, drains stamina slowly. Surface swim and dive.
+- Climb: ladders, vines, and cliffs with grip ledges. Fixed climbing speed.
+- Glide: unlocked by the Feathered Cloak (Section 8.6). Slow descent for 8 seconds, then stamina-limited.
+- Ride: mount a tamed creature (Section 7.7).
+
+4.4 Animations
+Idle, walk, run, sneak, jump, fall, land, swim surface, swim dive, climb, glide, mount, dismount, melee swing, bow draw, bow release, spear thrust, gather, place block, craft, eat, drink, hit reaction, death, respawn.
+- Built with AnimationPlayer. Mixamo or Quaternius animations retargeted to one shared humanoid skeleton.
+- Up to 12 keyframes per clip for most animations, up to 24 for complex ones.
+- Transitions blend over 0.15 seconds.
+
+4.5 Death and Respawn
+- On death, 50 percent of carried items drop as a Lost Pack at the death location. The pack lasts 30 in-game minutes.
+- Respawn at the last Bed (Section 12), or at the Wreck if no bed exists.
+- The death screen shows the cause of death, one line from a Kaelari ledger, and a gentle survival tip.
+
+==============================================================
+5. REGIONS AND WATER [CORE]
+==============================================================
+
+5.1 Shoreline (Starting Region)
+- Description: white sand beaches, coral reefs, the wreck of the Halcyon, and the old dock.
+- Resources: sand, shells, driftwood, coconuts, berries, clay, coral.
+- Creatures (day): Sandhopper, Reef Gull, Coastal Runner.
+- Creatures (night): Tidecrawler, Shore Stalker.
+- Sunwing Drake nests on the cliffs.
+- Danger: low.
+- Story: Beat 1.
+
+5.2 Jungle Terraces
+- Description: dense forest, waterfalls, terraced Kaelari villages, hanging vines, and a sinkhole that leads to the Caverns.
+- Resources: hardwood, bamboo-like reeds, fruit, resin, vines, thorn.
+- Creatures (day): Thornback Grazer, Pouchbeast, Feathered Lizard, Mistfern Raptor.
+- Creatures (night): Hollow Stalker, Nightwing Bat.
+- Danger: medium.
+- Story: Beat 2.
+
+5.3 Highlands
+- Description: grey stone plateaus, cold winds, ore veins, the first Listener, and the Ridge Peak.
+- Resources: stone, iron ore, copper ore, salt crystal, quartz.
+- Creatures (day): Crestgoat, Stoneback Brute.
+- Creatures (night): Frost Stalker (fog only), Crystal Wyrm (dragon, fog only).
+- Boss: Stormwing Ancient, on the Ridge Peak during rain.
+- Danger: medium to high.
+- Story: Beat 4 (first Listener).
+
+5.4 Crimson Plains
+- Description: open red grasslands, sandstone mesas, dry riverbeds, and dinosaur herds.
+- Resources: sandstone, clay, dry grass, bone, amber.
+- Creatures (day): Plains Trike, Long Stride, Ember Scavenger.
+- Creatures (night): Dusk Hunter, Ember Wyrm (dragon, dusk only).
+- Boss: Tyrant Ridge-Rex.
+- Danger: high.
+- Story: Beat 4 (second Listener).
+
+5.5 Caverns (Underground)
+- Description: a connected system of caves beneath the island, with luminous fungus, underground rivers, and murals.
+- Resources: ancient metal, glowing fungus, cave crystal, bone, relic fragments.
+- Creatures: Cave Crawler, Bloodfang Lurker, Hollow Stalker (cave variant).
+- Boss: Shadowmaw.
+- Danger: very high. Fear rises quickly.
+- Story: Beat 3.
+
+5.6 Marsh
+- Description: brackish lagoons, reed beds, stilt villages, and mud banks.
+- Resources: reeds, clay, peat, swamp gland, rare pearls.
+- Creatures (day): Mire Walker, Reedbill, Swamp Lizard.
+- Creatures (night): Bogmaw, Veil Serpent (dragon-class).
+- Boss: Veilmother.
+- Danger: medium by day, high at night.
+- Story: environmental clues only.
+
+5.7 Sunken Harbor (Coast, Sea Region)
+- Description: the drowned Kaelari port, with broken piers, foreign hulls, and sealed ships.
+- Resources: salvage metal, rope, sealed logs, pearl shells, sea iron.
+- Creatures: Harbor Crab, Reef Shark (passive unless provoked), Tidestalker Saurian, Deep Hunter (night only), Deep Wyrm (night, optional).
+- Requires a Diving Bell below 10 blocks depth.
+- Danger: medium, with drowning risk in deep water.
+- Story: Beat 5, and the Harbor Ghost.
+
+5.8 Sanctum of the Listener (Final Region of Part 1)
+- Description: the largest monolith, a vault beneath it, and the Last Archive.
+- Creatures: Listener Guardian (boss), the Ember Choir of stone sentinels.
+- Danger: high.
+- Story: Beat 6 and the Part 1 finale.
+
+5.9 Water Rules
+- Surface: swimming costs stamina slowly. Shallow water (under 2 blocks) is walkable at half speed.
+- Deep water: below 2 blocks, the player swims. Oxygen starts at 100 and drains 1 point per second while submerged.
+- Oxygen reaches 0: health drains 5 points per second.
+- Swim Charm: grants 90 seconds of underwater breathing per use.
+- Currents: rivers and the sea push the player at a fixed speed in set directions. Currents never push the player into lava or deep caves.
+- Water visuals: a flat-shaded, semi-transparent voxel surface with a small wave animation. No real-time fluid simulation.
+- Water blocks never flow or spread. Placing water is not possible in Part 1.
+- Buoyancy: a constant upward force when submerged, with a maximum rise speed. No fluid simulation.
+- Underwater view: fog density increases, and fish and kelp are visible within 12 blocks.
+
+5.10 Region Access
+- The Shoreline is open from the start.
+- The Jungle opens after the player builds a raft and crosses the reef.
+- The Highlands and Crimson Plains open after the player finds the Kaelari map piece in the Jungle.
+- The Marsh opens after the player crafts a Swim Charm.
+- The Caverns open after the player finds a Cave Lantern and reaches the Jungle sinkhole.
+- The Sunken Harbor opens after the player crafts a Diving Bell.
+- The Sanctum opens after the player collects three relics (one each from the Highlands, the Plains, and the Caverns).
+
+==============================================================
+6. CREATURES [CORE]
+==============================================================
+
+6.1 Overview
+Part 1 contains 36 creature species:
+- 12 dinosaurs (small, medium, and large).
+- 6 dragons (wyrm-class, rare).
+- 8 nocturnal creatures (appear only at night or in caves).
+- 6 bosses and boss-class creatures.
+- 4 utility and sea creatures.
+
+All creature names, designs, and behaviors are original to this project. Each creature has a Kaelari Dream Note: a short lore line that unlocks when the creature is first seen or tamed.
+
+6.2 Common Stats
+- Health, Stamina, Food, Level (1 to 90), Experience, Taming Meter (0 to 100), Temperament (Passive, Neutral, Aggressive, Night-bound).
+- Each level adds 4 percent max health and 3 percent max stamina.
+
+6.3 Dinosaurs
+
+Small (Passive or Neutral)
+1. Sandhopper: small, fast, two-legged runner in beach grass. Taming: berries. Drops: feather, egg.
+2. Feathered Lizard: small feathered biped that climbs trees. Taming: insects. Drops: feather, scale.
+3. Pouchbeast: small marsupial-like dinosaur with a pouch for eggs. Taming: fruit. Drops: egg, hide.
+4. Reedbill: duck-billed wader that grazes in reeds. Taming: seeds. Drops: egg, reed.
+
+Medium (Neutral, Rideable)
+5. Thornback Grazer: plant-eater with thorn ridges on its back. Rideable. Carries 8 slots. Taming: fruit. Drops: thorn, hide.
+6. Crestgoat: horned plant-eater with a bone crest. Rideable on Highlands terrain. Carries 6 slots. Taming: hay. Drops: milk, bone.
+7. Long Stride: long-necked grazer that wades in shallow water. Rideable. Carries 10 slots. Taming: kelp. Drops: long bone, milk.
+8. Plains Trike: three-horned herd animal. Rideable on the Plains. Taming: meat. Drops: hide, bone.
+
+Large (Aggressive When Provoked)
+9. Mistfern Raptor: pack hunter with a sickle claw. Attacks in groups of 2 to 4. Taming: knockout, then raw meat. Drops: claw, sinew.
+10. Stoneback Brute: armored, slow, heavy-charging beast. Taming: knockout, then iron ore. Drops: stone plate, hide.
+11. Ember Scavenger: warm-blooded scavenger with a flame-colored crest. Aggressive near its nest. Taming: knockout, then roasted meat. Drops: ember gland, hide.
+12. Tidestalker Saurian: large swimmer that hunts from the shallows. Taming: knockout, then fish. Drops: scale, fang.
+
+6.4 Nocturnal Creatures
+13. Tidecrawler: shell-backed scavenger that comes ashore at night. Passive. Taming: meat scraps. Drops: shell, pearl.
+14. Shore Stalker: sleek, shadow-dwelling beach predator. Taming: knockout in darkness, then fresh meat. Drops: shadow silk, claw.
+15. Hollow Stalker: pale, bony predator of the Jungle and Caverns. Aggressive. Not tameable in Part 1. Drops: hollow bone, shadow silk.
+16. Nightwing Bat: large bat that feeds on insects and fruit. Taming: fruit at night. Drops: bat wing, guano.
+17. Frost Stalker: Highlands hunter that moves only in fog. Taming: knockout in fog, then meat. Drops: frost fang, hide.
+18. Dusk Hunter: Crimson Plains ambusher that sleeps under sand. Taming: knockout, then meat. Drops: sand claw, hide.
+19. Cave Crawler: blind, many-legged cave creature. Passive unless provoked. Taming: glow fungus. Drops: chitin, glow fungus.
+20. Bloodfang Lurker: aggressive cave predator with an unhinging jaw. Not tameable. Drops: fang, bloodfang gland.
+
+6.5 Dragons (Wyrm-Class, Rare)
+21. Crystal Wyrm (Highlands): wingless, crystal-scaled, burrows through stone. Appears at night in fog. Taming: keep Fear below 20 while near it, then offer crystal fruit. Drops: crystal scale, Lumen gland.
+22. Ember Wyrm (Crimson Plains): flying, fire-breathing dragon that circles the plains at dusk. Taming: lure with roasted meat during dusk feeding, then survive its breath for 3 minutes. Drops: ember scale, wing membrane.
+23. Veil Serpent (Marsh): long, eel-like dragon that swims the lagoons at night. Taming: knockout in shallow water, then offer a pearl. Drops: veil scale, pearl.
+24. Thunderback Wyrm (Ridge Peak): storm-riding dragon that appears during storms. Not tameable in Part 1. Drops: storm scale.
+25. Sunwing Drake (Shoreline cliffs): small, friendly dragon that nests on the cliffs. Taming: fish. Rideable by players wearing the Feathered Cloak. Drops: sun scale, feather.
+26. Deep Wyrm (Sunken Harbor): huge, slow sea dragon near the harbor's deepest point, at night only. Not tameable. Optional defeat. Drops: deep scale.
+
+6.6 Bosses [CORE]
+Bosses are not tamed. Each drops a key item.
+
+Boss 1, Shadowmaw (Caverns): segmented cave predator. Attacks: segment charge, cave collapse, shadow breath. Weak point: the glowing sac on its back, exposed after each charge. Drop: Cavern Key.
+
+Boss 2, Tyrant Ridge-Rex (Crimson Plains): armored predator with a bone crest. Attacks: bite, tail sweep, ground stomp. Weak point: the throat, exposed during the stomp. Drop: Plains Key.
+
+Boss 3, Veilmother (Marsh): enormous water serpent that rises from the lagoon at night. Attacks: water jet, coil grab, lure call. Weak point: gill plates, exposed on surfacing. Drop: Marsh Key.
+
+Boss 4, Stormwing Ancient (Ridge Peak): storm-riding dragon that attacks during rain. Attacks: lightning dive, wind gust, ember burst. Weak point: wing joints after two dives. Drop: Highlands Key.
+
+Boss 5, Listener Guardian (Sanctum): stone construct guarding the monolith. Attacks: shockwave, relic beam, summon sentinels. Weak point: the core on its chest, revealed after each phase. Drop: Sanctum Key.
+
+Boss 6, The Ember Choir (Sanctum, optional): stone sentinels that sing and attack in sequence. Defeating them in the correct order reveals a glyph stone. Drop: Glyph Stone.
+
+6.7 Taming Rules [CORE]
+- Each creature has a Taming Meter from 0 to 100.
+- Small creatures: offer preferred food. Each offer adds 8 points. Sprinting near them resets the meter.
+- Medium creatures: offer preferred food. Each offer adds 5 points. No attacks during taming.
+- Large creatures: knock out first (health to 10 percent). Offer preferred food. Each offer adds 4 points. Taming pauses if the creature wakes.
+- Nocturnal creatures: taming works only in darkness or fog, as listed.
+- Dragons: follow the conditions in Section 6.5. The meter progresses only while the condition holds.
+- At 100, the creature is tamed, joins the team, and its Dream Note unlocks.
+- Tamed creatures live in a Stable (Section 12).
+
+6.8 Behavior States
+Wild creatures: Idle, Wander, Alert, Chase, Attack, Flee, Return, Sleep.
+- Idle: stands still, plays an animation every 6 to 12 seconds.
+- Wander: moves within 14 blocks of home.
+- Alert: triggered by noise or player proximity under 10 blocks.
+- Chase: pursues for up to 20 seconds, then returns.
+- Flee: runs when health falls below 25 percent (passive creatures) or when attacked by a stronger enemy.
+- Sleep: some species sleep in fixed spots at night and wake only if attacked.
+
+Tamed creatures: Follow, Stay, Attack Target, Gather, Guard, Ride, Work, Breed (small and medium only in Part 1).
+- Follow: stays within 6 blocks of the player.
+- Stay: holds position until commanded.
+- Attack Target: engages the player's current target within 15 blocks.
+- Gather: collects resources within 30 blocks and stores them in the Stable.
+- Guard: patrols a 20-block area.
+- Ride: carries the player, steered with the joystick.
+- Work: operates an assigned station.
+- Breed: produces eggs or young.
+
+6.9 Creature Performance
+- NavigationAgent3D with a fixed update rate of 10 Hz.
+- Up to 48 active creature agents on high-end phones, 32 on mid-range.
+- Creatures beyond 80 blocks from the player are frozen, not removed.
+- Creatures spawn and despawn with their chunks.
+
+6.10 Creature Physics
+- All creatures use CharacterBody3D with a capsule collider (or a box collider for large, wide bodies).
+- Ragdoll is not used in Part 1. Death uses a short, scripted fall animation followed by a fade.
+- Knockback: applied to creatures and the player on hit, with a fixed force per weapon.
+
+==============================================================
+7. CONTROLS, UI LAYOUT, AND GAMEPLAY [CORE]
+==============================================================
+
+7.1 Touch Layout (Default, Right-Handed)
+- Bottom-left: joystick (move).
+- Right half of the screen: drag to look around.
+- Bottom-right action cluster:
+  - Attack (large, center): tap for melee or a ranged shot. Hold to draw a bow or charge a spear.
+  - Jump (above attack): jump. Hold while falling with the Feathered Cloak to glide.
+  - Interact (left of attack): open chests, talk, collect, mount, pull levers.
+  - Crouch (below interact): toggle crouch.
+  - Sprint (right of jump): hold to sprint.
+- Top-left: health, hunger, thirst, stamina, warmth, fear, and oxygen (oxygen appears only underwater).
+- Top-center: quest tracker (one line).
+- Top-right: minimap toggle and pause.
+- Bottom-center: hotbar (8 slots).
+- Above the hotbar: inventory button (left), crafting button (right).
+
+7.2 Left-Handed Layout
+All buttons mirror horizontally. The joystick moves to the bottom-right and the action cluster to the bottom-left. Switch in Settings.
+
+7.3 Core Actions Explained
+- Tap the world: select a block, interact with a creature, or open a chest.
+- Hold a block: break it. Speed depends on the tool.
+- Build mode: tap Build in the crafting menu. A ghost preview shows where the block will go. Tap to place, hold to remove, tap Build again to exit.
+- Hotbar: tap a slot to select. Swipe up on an inventory item to send it to the hotbar.
+- Bow: hold Attack to draw, release to fire. The longer the draw, the more damage.
+- Spear: tap Attack for a quick thrust. Hold and release for a charged thrust that pierces two targets.
+- Glide: hold Jump while falling with the Feathered Cloak. Release to land.
+- Mount: approach a rideable creature, tap it, then tap Interact. Steer with the joystick. Tap Interact to dismount.
+- Command a creature: double-tap to make it follow. Long-press to open its command menu.
+- Sneak: tap Crouch. Night creatures are less likely to notice a crouching player.
+- Dive: while swimming, hold Crouch to dive. Hold Jump to rise.
+
+7.4 Gesture Rules
+- Swipe up on an inventory item: quick-equip or send to hotbar.
+- Long-press an inventory item: details, split stack, drop.
+- Two-finger tap on the map: reset the map view.
+- Pinch: zoom the camera or the map.
+
+7.5 One-Hand Usability
+- Every essential action is reachable with a thumb on a 6.5-inch phone.
+- The joystick and action cluster never overlap.
+- No action requires two simultaneous taps, except pinch to zoom.
+
+7.6 Accessibility
+- Haptic feedback on hit, craft, and death (can be disabled).
+- A visual cue for every audio cue (for example, a red edge pulse for a threat roar).
+- Text size: small, medium, large. High-contrast mode. Reduced flashes (on by default). Colorblind-friendly palette.
+
+7.7 Mounts and Saddles
+- Saddles are crafted from hide, rope, and bone. Each rideable creature needs a matching saddle.
+- A ridden creature uses stamina. When its stamina is empty, it slows and stops.
+- Deep-water riding requires a swimming-capable mount.
+
+7.8 Camera
+- Third-person by default. First-person mode in Settings.
+- Smoothing adjustable. The camera never clips through blocks; it moves closer when blocked.
+- Pinch to zoom from 2 to 14 blocks.
+
+==============================================================
+8. ITEMS, TOOLS, WEAPONS, AND ARMOR [CORE]
+==============================================================
+
+8.1 Categories
+Materials, Blocks, Tools, Melee Weapons, Ranged Weapons, Ammo, Armor, Food, Potions, Saddles and Tack, Keys, Relics, Lore Items (ledgers, journal pages, glyph stones), Charms.
+
+8.2 Tools
+- Pickaxe: stone, iron, and cave crystal tiers.
+- Axe: stone and iron tiers. Chops faster at higher tiers.
+- Shovel: sand, dirt, gravel, clay. Stone and iron tiers.
+- Fishing Rod: basic and reinforced. Requires bait.
+- Torch: lights caves and night areas. Lasts 10 in-game minutes. Can be placed on walls.
+- Cave Lantern: rechargeable, lasts longer than a torch. Required in the Caverns. Recharges near fungus or crystal.
+- Diving Bell: required below 10 blocks depth in the Sunken Harbor.
+
+8.3 Melee Weapons
+- Stone Hatchet: damage 12, normal speed, durability 80, range 1.5.
+- Bone Club: damage 18, slow, durability 70, range 1.6, stuns on critical hit.
+- Raptor Blade: damage 24, fast, durability 110, range 1.8, causes bleeding for 5 seconds.
+- Iron Sword: damage 28, normal, durability 150, range 2.0.
+- Spear: damage 22, normal, durability 100, range 2.8, charged thrust pierces 2 targets.
+- Ember Scimitar: damage 36, normal, durability 130, range 2.2, adds burning for 4 seconds.
+
+8.4 Ranged Weapons
+- Short Bow: damage 16, draw 0.7 seconds, durability 100, arrows required.
+- Longbow: damage 30, draw 1.4 seconds, durability 120, arrows required.
+- Sling: damage 10, fast fire, durability 150, stones required.
+- Crossbow: damage 42, reload 2.5 seconds, durability 90, bolts required.
+- Lumen Focus (Caverns and Sanctum only): damage 26, no ammo, consumes one Fear-reduction charge per shot.
+
+8.5 Ammo
+- Arrows: 60 percent recovery after a hit or miss.
+- Stones: 100 percent recovery.
+- Bolts: 50 percent recovery.
+
+8.6 Armor
+Four slots: head, chest, legs, boots.
+- Hide: light, low defense, no speed penalty.
+- Bone: medium defense, 5 percent speed penalty.
+- Stone Plate: heavy defense, 10 percent speed penalty.
+- Scale: high defense, fire resistance, 5 percent speed penalty.
+- Feathered Cloak (chest, special): enables gliding. Low defense.
+
+8.7 Food, Potions, and Charms
+- Berries: restores 10 hunger.
+- Cooked Meat: restores 40 hunger and 10 health over 10 seconds.
+- Fish: restores 25 hunger.
+- Water Bottle: restores 40 thirst.
+- Healing Draught: restores 50 health over 5 seconds.
+- Stamina Tonic: restores full stamina.
+- Calm Tea: reduces Fear by 30 for 3 minutes.
+- Swim Charm: 90 seconds of underwater breathing per use. Unlocks Marsh access.
+
+8.8 Durability and Repair
+- Tools and weapons lose 1 durability per use.
+- Repair at a Workbench with the same material used to craft the item, at 50 percent of the original cost.
+- Broken items become Scrap.
+
+8.9 Stacking
+- Materials and blocks: 64. Food: 16. Potions: 8. Ammo: 99.
+- Tools, weapons, armor, relics, and lore items do not stack.
+
+==============================================================
+9. SURVIVAL SYSTEMS [CORE]
+==============================================================
+
+9.1 Hunger and Thirst
+- Both drain over time, faster when sprinting, fighting, or riding.
+- At 0, health drains 2 points per second.
+- Always visible on the HUD.
+
+9.2 Warmth
+- Influenced by region, time of day, weather, and nearby heat sources.
+- Shoreline: neutral by day, cold at night.
+- Jungle: warm and humid. Overheating drains stamina faster.
+- Highlands: cold. Needs hide or bone armor at night.
+- Crimson Plains: hot by day, cold at night.
+- Marsh: damp. Lowers warmth slowly.
+- Caverns: cool and stable. Fungus and lantern light give small warmth.
+- Heat sources: campfire, oven, torch (small), cave lantern (small).
+
+9.3 Health and Regeneration
+- Health regenerates 1 point every 10 seconds when hunger, thirst, and warmth are all above 50.
+- Health does not regenerate while bleeding.
+
+9.4 Fear
+Fear is a stat from 0 to 100.
+- Rises in caves, at night, near dragons, and when a roaring creature is nearby.
+- At 50 and above: screen edges darken slightly, and aim sways.
+- At 80 and above: stamina regeneration stops, and taming progress is halved.
+- Drops near a fire or torch, after drinking Calm Tea, or after sleeping in a Bed.
+- The effect is atmospheric, never flashing, and never punishes without warning.
+
+9.5 Stamina
+- Used by sprinting, swimming, climbing, attacking, gliding, and riding.
+- Regeneration pauses for 1 second after each stamina-consuming action.
+
+9.6 Injuries
+- Deep wounds from large creatures cause bleeding for 20 seconds, draining 1 health per second.
+- Bandages stop bleeding immediately.
+- Broken limbs slow movement by 20 percent until splinted. Splints are crafted from wood and hide.
+
+9.7 Weather
+- Clear, Rain, Storm, Fog. Each lasts 2 to 6 minutes. Weather changes gradually over 20 seconds.
+- Rain: lowers warmth slightly, reduces visibility.
+- Storm: lowers warmth, risks lightning on unprotected structures. The Thunderback Wyrm appears on the Ridge Peak.
+- Fog: reduces visibility, increases creature stealth, and is required for some taming (Frost Stalker, Crystal Wyrm).
+- Storm flash: at most once every 10 seconds, soft, and disabled when reduced flashes is on.
+
+==============================================================
+10. CRAFTING AND COOKING [CORE]
+==============================================================
+
+10.1 Crafting Interface
+- Grid-based: 3 by 3 for basic recipes, 5 by 5 at the Advanced Workbench.
+- Each recipe shows materials, output, crafting time, and required workbench tier.
+- Undiscovered recipes appear as silhouettes with a question mark.
+
+10.2 Recipe Discovery
+Recipes unlock by finding a Kaelari ledger, entering a region for the first time, taming a creature that drops a key ingredient, or upgrading a Workbench.
+
+10.3 Workbench Tiers
+- Basic Workbench: no upgrade. Crafts basic tools, weapons, and food.
+- Improved Workbench: upgrade with 10 wood and 5 stone. Crafts iron tools and most armor.
+- Advanced Workbench: upgrade with 10 iron and 5 cave crystal. Crafts Lumen Focus, scale armor, and the Diving Bell.
+
+10.4 Crafting Time
+- Basic items: 2 seconds. Tools and weapons: 5 seconds. Armor: 10 seconds. Advanced items: 15 seconds.
+- Crafting continues if the player walks away, and pauses if the workbench is destroyed.
+
+10.5 Cooking
+- Campfire: cooks raw meat and fish in 30 seconds.
+- Oven (base structure): cooks up to 8 items at once.
+- Cooked food spoils after 10 in-game days unless stored in a Cold Chest.
+
+==============================================================
+11. WORLD AND BLOCKS [CORE]
+==============================================================
+
+11.1 Voxel Rules
+- Blocks are 1 by 1 by 1 units.
+- Chunks are 16 by 16 by 64 blocks.
+- Render distance: 2 to 6 chunks (Settings).
+- Distant terrain uses LOD meshes beyond the render distance.
+
+11.2 Trees and Vegetation
+- Trees are built from log blocks and leaf blocks. Leaves use a simple alpha-cut texture.
+- Trees take 3 to 6 hits with an axe (depending on tier) and drop logs and saplings.
+- Grass and flowers are placed by the generator and never grow on their own in Part 1.
+- Vines hang from jungle trees and can be climbed.
+- Bamboo-like reeds grow in the Jungle and Marsh and can be harvested for stacks of 3.
+
+11.3 Block Types (Part 1)
+- Natural: grass, dirt, stone, sand, gravel, clay, snow, ice, mud, moss, coral, seaweed block, driftwood, bone block, amber block.
+- Ore: copper, iron, salt crystal, cave crystal, sea iron.
+- Crafted: three wood plank types, stone bricks, glass, metal plate, reed bundle, hide block, thatch, clay brick, sandstone.
+- Decorative: lantern, banner, flower pot, fence, door, ladder, rug, Kaelari glyph block.
+
+11.4 Texture Atlas
+- One shared atlas, maximum 1024 by 1024 pixels.
+- ETC2 or ASTC compression where supported, with PNG fallback.
+
+11.5 Structural Rules
+- Floating blocks collapse after 0.5 seconds.
+- Terrain edits are saved per chunk.
+
+==============================================================
+12. BASE BUILDING [PLANNED, MODULE 12]
+==============================================================
+
+12.1 Rules
+- Place blocks with a tap, break with a hold. Grid snap of 1 block.
+- Maximum base size: 40 by 40 blocks. Maximum 3 bases.
+
+12.2 Structures
+- Bed: respawn point, reduces Fear when used. Requires wood and hide.
+- Stable: stores up to 20 tamed creatures, upgradable to 40.
+- Storage Chest: 30 slots, upgradable to 60.
+- Cold Chest: slows food spoilage by 50 percent.
+- Workbench, Campfire, Oven: see Section 10.
+- Farm Plot: grows berries, roots, and wheat. Requires water.
+- Pen: holds tamed small and medium creatures. Produces resources when fed.
+- Defensive Wall: stone or iron. Blocks wild creatures and has health.
+- Lantern Post: keeps night creatures away within 8 blocks.
+
+12.3 Structure Health and Raids
+- Health: 100 to 1000, depending on material.
+- Aggressive creatures attack structures when the player is nearby.
+- Storms can damage unprotected structures. Repairs use the structure's own material.
+
+12.4 Decoration
+- Decorative blocks can be placed freely.
+- Decorations raise a Comfort score, which slightly increases warmth and reduces Fear.
+
+==============================================================
+13. QUESTS AND PROGRESSION [CORE]
+==============================================================
+
+13.1 Main Quest Chain (Part 1)
+1. Survive your first night.
+2. Find the Kaelari dock sign and read the warning carving.
+3. Build a raft and reach the Jungle Terraces.
+4. Tame your first creature.
+5. Read the first ledger in the Terraces.
+6. Find the Kaelari map piece in the Jungle.
+7. Cross to the Highlands and activate the first Listener.
+8. Defeat the Stormwing Ancient on the Ridge Peak.
+9. Enter the Caverns through the Jungle sinkhole.
+10. Defeat Shadowmaw and take the Cavern Key.
+11. Piece together the murals and the black spiral symbol.
+12. Defeat Tyrant Ridge-Rex on the Crimson Plains.
+13. Collect the second relic from the Plains Listener.
+14. Craft a Swim Charm, enter the Marsh, and defeat Veilmother.
+15. Craft a Diving Bell, enter the Sunken Harbor, and inspect the foreign hulls.
+16. Collect three relics and open the Sanctum.
+17. Defeat the Listener Guardian.
+18. Hear the final recording in the Last Archive. Part 1 ends.
+
+13.2 Side Quests
+- Lost Ledger: find the ledgers of the lost village in the Terraces.
+- Ember Nest: bring roasted meat to the Ember Scavenger's nest to earn a map.
+- Pearl Trade: collect 10 pearls in the Marsh and offer them to the Harbor Ghost.
+- Sunwing's Friend: tame the Sunwing Drake using fish.
+- The Choir's Order: defeat the Ember Choir sentinels in the correct order to reveal a glyph stone.
+- Lost Pack: retrieve a Lost Pack from a previous death (appears only after the player has died).
+
+13.3 Hidden Story Checkpoints (Not Labeled)
+The game silently tracks three choices for Part 2:
+- Checkpoint A: whether the player disturbs the Kaelari graves.
+- Checkpoint B: whether the player spares the Sunwing Drake.
+- Checkpoint C: whether the player listens to the Last Archive recording to its end.
+These are never shown in Part 1.
+
+==============================================================
+14. USER INTERFACE AND SCREENS [CORE]
+==============================================================
+
+14.1 Language and Text
+- English and Arabic. Arabic uses right-to-left layout for all menus, dialogue, and journals.
+- All text lives in translation files, never hardcoded.
+- Fonts: Google Fonts families under the SIL Open Font License (OFL), which allows commercial use. One Latin font and one Arabic font, with a system fallback.
+- Minimum text size: 14 sp.
+
+14.2 Main Menu
+- Buttons: New Game, Continue, Settings, Credits, Quit.
+- Background: slow camera pan over the Shoreline at sunset. No heavy effects.
+- Logo: VOXEL ISLE with a small glow animation under 2 seconds.
+
+14.3 New Game Flow
+- Character creation (Section 4.1).
+- Opening text over a still image of the wreck (under 45 seconds, skippable).
+- Tutorial: six short tips, shown only when relevant.
+- Skip option at every step.
+
+14.4 HUD
+Described in Section 7.1.
+
+14.5 Inventory
+- Grid of 6 columns on phones.
+- Tabs: Materials, Blocks, Tools, Weapons, Armor, Food, Potions, Keys, Relics, Lore, Charms.
+- Long-press for details (equip, use, drop, split). Drag and drop between slots and to the hotbar.
+
+14.6 Creature Menu
+- List of tamed creatures: name, level, health, food, temperament.
+- Tap for stats, Dream Note, and command buttons: Follow, Stay, Attack, Gather, Guard, Ride.
+
+14.7 Pause Menu
+Resume, Inventory, Creatures, Journal, Map, Settings, Save, Exit to Main Menu.
+
+14.8 Journal
+- Lists ledgers, journal pages, glyph translations, Dream Notes, and quest notes.
+- Searchable by keyword. Readable in both languages.
+
+14.9 Map
+- Shows explored areas only.
+- Markers: bases, shrines, bosses, Listeners, Stables, relics.
+- Pinch to zoom. Up to 10 custom markers.
+
+14.10 Settings
+- Graphics: Low, Medium, High, Ultra (Ultra enabled only on devices with 8 GB RAM or more). Render distance 2 to 6 chunks. Shadows on or off, particles (on, reduced, off), LOD distance.
+- Sound: master, music, effects, and ambient volumes.
+- Controls: joystick style (fixed or floating), joystick size, button size, left or right layout, camera sensitivity (1 to 10), camera smoothing, haptics, first-person toggle.
+- Gameplay: damage numbers, minimap, tutorial tips, auto-save interval (5, 10, or 15 minutes).
+- Accessibility: text size, high-contrast mode, reduced flashes, colorblind palette.
+- Language: English or Arabic.
+- Data: clear save data (with confirmation).
+
+14.11 Death Screen
+Cause of death, a ledger line, a survival tip, and a Respawn button.
+
+14.12 Part 1 Ending Screen
+- "Part 1 Complete. To be continued."
+- Summary: creatures tamed, structures built, lore pages found, time played.
+- Credits scroll, skippable.
+
+==============================================================
+15. AUDIO [CORE]
+==============================================================
+
+15.1 Music
+- "The Silent Tribe Theme" in seven region variations.
+- Combat track: short and adaptive, fades in only during active combat.
+- Night track: slower and quieter.
+- Cave track: low, echoing, with dripping percussion.
+- Six boss tracks.
+- Finale track for the Last Archive and the cliffhanger.
+- Format: OGG Vorbis, stereo, 128 kbps.
+
+15.2 Sound Effects
+- Footsteps per surface: sand, stone, wood, water, grass, mud, bone.
+- Creature vocalizations: 2 to 3 per species.
+- Combat: hits, blocks, bow draw, arrow release, spear thrust, roars.
+- UI: taps, inventory actions, craft completion, chimes.
+- Ambient: wind, surf, insects, bells, cave drips, distant roars.
+- Format: OGG Vorbis, mono, 64 kbps for short effects.
+
+15.3 Audio Rules
+- No uncompressed WAV in the final build.
+- Audio never exceeds 80 dB at default volume.
+- Every sound has a unique name in the audio library.
+
+==============================================================
+16. ART AND VISUAL RULES [CORE]
+==============================================================
+
+16.1 Style Rules
+- Blocky silhouettes for all characters and creatures.
+- Each creature recognizable at 50 by 50 pixels on screen.
+- Flat-shaded faces with subtle edge highlights.
+- No real-world brand logos, text, or symbols as decoration.
+
+16.2 Lighting
+- Mobile renderer. One directional light (sun or moon) plus ambient light.
+- Blob shadows for creatures. Directional shadows for the player and large creatures on High and Ultra.
+- Omni lights for torches and lanterns, maximum 4 active at once.
+- Caves use warm point lights and denser fog.
+
+16.3 Particles
+- Maximum particles on screen: 250 on High, 150 on Medium, 80 on Low.
+- No particle flashes faster than 3 times per second.
+
+16.4 Animation Budget
+- Up to 12 keyframes per clip for most, up to 24 for complex.
+- Creatures share skeletons by family where possible.
+
+==============================================================
+17. TECHNICAL RULES (FOR THE AI DEVELOPER) [CORE]
+==============================================================
+
+17.1 Engine
+- Godot 4.x, latest stable 4.x. Confirm the version before starting.
+- GDScript 2.0 only.
+- No Godot 3 APIs (for example, KinematicBody, yield, Spatial).
+- Mobile renderer only.
+
+17.2 Code Style
+- Typed GDScript: explicit types on all variables, parameters, and return values.
+- Signals instead of polling where possible.
+- No per-frame allocations in world generation, creature AI, or particles.
+- Each creature, block, item, and screen is its own scene or resource.
+- Scripts under 400 lines. Split larger scripts into components.
+- Every public function has a one-line comment.
+
+17.3 Physics
+- CharacterBody3D for the player and all creatures.
+- StaticBody3D for blocks.
+- Capsule colliders for humanoids and most creatures. Box colliders for blocks and structures.
+- Gravity uses the project default, with terminal velocity set to prevent tunneling.
+- Fall damage: falls over 6 blocks deal damage (1 health per block above 6). Water landings within 2 blocks of the surface deal no damage.
+- Knockback: fixed force per weapon, applied to the target.
+- No fluid simulation. Water uses the buoyancy rules in Section 5.9.
+
+17.4 Performance Targets
+- Mid-range phones (about 4 to 6 GB RAM, modern mid-tier chipset): stable 30 FPS on Medium.
+- High-end phones (8 GB RAM or more, recent flagship chipset): 60 FPS on High, with a 60 FPS target on Ultra.
+- Draw calls under 150 per frame on mid-range, under 250 on high-end.
+- Peak memory under 2 GB on mid-range, under 3 GB on high-end.
+- Chunk generation runs on a worker thread and never blocks the main thread for more than 16 ms per frame.
+
+17.5 Asset Rules
+- Textures: ETC2 or ASTC, PNG fallback.
+- Audio: OGG Vorbis only.
+- Models: GLB or Godot native scene format. FBX only for Mixamo import, converted before the final build.
+- Every asset is listed in ASSETS.md (Section 21.2).
+- No asset may be used unless its license permits commercial and non-commercial use, and that license is recorded.
+
+17.6 Android Export and Distribution
+- Export templates must match the Godot version.
+- Export includes both arm64-v8a and armeabi-v7a.
+- Output: a signed APK for direct download.
+- Channels: MediaFire (direct download link) and GitHub Releases (versioned APK attached to each release).
+- GitHub Releases limit each attached file to 2 GB. If the APK exceeds this, split the content into the APK plus additional files (OBB expansion files or separate downloads the game reads from local storage). Module 1 records this decision.
+- Each release includes a SHA-256 checksum file.
+- Minimum SDK and target SDK support both architectures and the owner's target devices. Module 1 records the choice.
+- Test on a real device before marking any module complete. Emulator testing is not enough.
+- The APK never connects to the internet in Part 1.
+
+17.7 Error Handling
+- Errors are logged with clear messages naming the script, function, and cause.
+- Never silently catch an exception that hides a bug.
+- Assertions are used during development only and disabled in release builds.
+
+17.8 Forbidden Patterns
+- No Godot 3 functions.
+- No invented functions. If uncertain, check the Godot 4 documentation before writing code.
+- No file access outside the app's own storage.
+
+==============================================================
+18. DEVELOPMENT PROCESS [CORE]
+==============================================================
+
+18.1 Modular Delivery
+The project is built in modules. Each module is delivered, tested by the owner on a real Android device, approved, and then merged before the next module begins.
+
+18.2 Module List (In Order)
+Module 1: Project setup, Android export for both architectures, blank test scene, asset size policy, distribution decision (APK size and GitHub limit), license registry created.
+Module 2: Player controller (movement, jump, crouch, swim, camera, joystick, action cluster).
+Module 3: Voxel terrain (one chunk, then multiple chunks, then the full island seed with LOD). Measure island size and walking time.
+Module 4: Block placement and breaking, hotbar, build mode.
+Module 5: Survival stats (health, hunger, thirst, stamina, warmth, fear, oxygen) and HUD.
+Module 6: Inventory, crafting, cooking.
+Module 7: Melee and ranged combat, mounts and saddles.
+Module 8: Creatures: wild AI, taming, tamed AI, small and medium dinosaurs.
+Module 9: Large dinosaurs, nocturnal creatures, dragons, day and night, weather.
+Module 10: Regions, water rules, caves, region access, relics.
+Module 11: Bosses, story content, ledgers, Listener recordings, quests.
+Module 12: Base building (beds, stables, storage, pens, walls).
+Module 13: Menus, settings, localization (English and Arabic).
+Module 14: Audio, final visual polish, Part 1 ending.
+
+18.3 Module Delivery Format (Required Every Time)
+- Files created or changed, with full paths.
+- Changelog: added, fixed, removed.
+- Step-by-step testing instructions for the owner on a real device.
+- Known issues and limitations.
+- Current asset size and estimated final APK size.
+- Export confirmation: architectures built, and the SHA-256 of the APK.
+- Updated ASSETS.md entries for any new asset.
+
+18.4 Approval Rules
+- The owner replies "approved" to freeze a module.
+- Frozen modules change only through a written change request with the reason and affected files.
+- After every two approved modules, run a full integration test before starting the next.
+- If an integration test fails, fix it before adding anything new.
+
+18.5 Definition of Done (per module)
+- Runs on a real device without crashes.
+- No known blocking bugs.
+- The owner has tested and approved it.
+- The delivery format (18.3) is complete.
+
+==============================================================
+19. FORBIDDEN ACTIONS [CORE]
+==============================================================
+
+19.1 Content Rules
+- Do not copy copyrighted or trademarked characters, creatures, names, story text, music, textures, models, or UI from any commercial game or franchise.
+- Dinosaurs and dragons use original names and designs. Do not reuse named species or signature designs from existing games.
+- Do not use any asset without a recorded license that permits commercial and non-commercial use.
+- Do not use real-world religious, political, or cultural symbols as decoration.
+- Do not use trademarked names in the game title, menus, or store text.
+
+19.2 Technical Rules
+- Do not change the Godot version, export settings, or target architectures without written approval.
+- Do not rewrite an approved module to fix a small bug. Fix the smallest possible part.
+- Do not move to the next module while a crash or blocking bug exists in the current one.
+- Do not add ads, microtransactions, tracking, or network features.
+- Do not hardcode text. All strings go through translation files.
+
+19.3 Process Rules
+- Do not claim a module is tested unless it was tested on a real device.
+- Do not skip the delivery format.
+- Do not add features outside the current module without approval.
+
+==============================================================
+20. ART, ANIMATION, AND AUDIO SOURCES [CORE]
+==============================================================
+Every source below is listed with its license at the time of writing. Re-check the license on the source page before download, and record it in ASSETS.md.
+
+20.1 Player Character
+- Base humanoid model: Quaternius (CC0), low-poly characters. Recolored and blocky-styled inside Godot.
+- Player animations: Mixamo (free Adobe account, Google sign-in accepted). Mixamo's terms permit using animations in your product, but do not allow redistributing the raw animation files on their own. Ship them only as part of the game. Verify the current terms before release.
+- Fallback for animations: Quaternius animation packs (CC0), if Mixamo terms do not suit the final build.
+
+20.2 Dinosaurs and Creatures
+- Base dinosaur and creature models: Quaternius (CC0) dinosaur and creature packs.
+- Small props and details: Kenney.nl (CC0).
+- Recoloring, scaling, and renaming are done inside Godot to match the original names and designs in Section 6.
+- Re-check each model's license on its download page before use, because some packs mix licenses.
+
+20.3 Dragons
+- No single free dragon pack matches the design in Section 6.5 exactly, so dragons are built by modifying Quaternius creature bases (wings, tails, and horns added or resized in Blender, CC0-compatible).
+- Each modified dragon is recorded in ASSETS.md as a derivative, with the original source and license.
+
+20.4 Weapons, Tools, and Armor
+- Kenney.nl: Modular Weapons, RPG, and Fantasy kits (CC0).
+- Quaternius: low-poly props that match the blocky look (CC0).
+
+20.5 Blocks, Terrain, and Vegetation
+- Block textures: Kenney.nl texture packs (CC0) and Poly Haven (CC0) textures for stone, sand, mud, and bark.
+- Vegetation: Quaternius and Kenney tree and plant models (CC0), restyled to voxel form.
+- Water: a flat-shaded, semi-transparent surface material built inside Godot. No external water asset is used, which keeps the file small and matches the style.
+
+20.6 Skies
+- Poly Haven HDRI skies (CC0), used only where the sky needs realistic lighting. Most regions use a simple gradient sky built in Godot.
+
+20.7 UI and HUD
+- Kenney.nl UI Pack (CC0): buttons, panels, icons, joystick base and knob.
+- Fonts: Google Fonts under the SIL Open Font License (OFL), which allows commercial use. Keep the OFL text in ASSETS.md.
+- Icons for items: Kenney.nl Game Icons (CC0), plus custom drawn icons where needed.
+
+20.8 Music and Sound
+- Music: OpenGameArt.org tracks, each with its own license recorded. Use only tracks licensed CC0 or CC-BY (with attribution in the credits screen).
+- Sound effects: Freesound.org, with the license filter set to CC0 only. Attribution is not required for CC0, but is recorded anyway.
+- Creature vocalizations: Freesound (CC0) recordings, pitch-shifted and layered inside Godot.
+
+20.9 Engine and Tools
+- Godot documentation: docs.godotengine.org (4.x only).
+- Godot Asset Library: plugins and templates. Use only plugins that support Godot 4 and have a license that permits commercial use.
+- Blender (free, open-source): used to modify and rig models.
+
+20.10 Credits
+- A credits screen lists every CC-BY asset with the author's name and the license. CC0 assets are listed for transparency.
+
+==============================================================
+21. ASSET REGISTRY AND LICENSING [CORE]
+==============================================================
+
+21.1 Rules
+- No asset enters the project until its license is confirmed on the source page.
+- Accepted licenses: CC0, CC-BY (with attribution), SIL OFL (for fonts), and original work created for the project.
+- Excluded: CC-BY-NC, CC-BY-SA when it would force the whole game to a copyleft license, and any "free for personal use" license.
+
+21.2 ASSETS.md Format
+Each entry records: asset name, source URL, author, license, license URL, download date, file size, and where it is used in the project.
+
+21.3 Pre-Release Review
+Before each public release, the owner reviews ASSETS.md once, confirms every license is still valid, and updates the credits screen.
+
+==============================================================
+22. ACCEPTANCE CRITERIA FOR PART 1 [CORE]
+==============================================================
+
+22.1 Technical
+- The APK installs and runs on 32-bit and 64-bit Android devices.
+- Stable frame rate on the owner's test device for 30 minutes without crashes.
+- Save and load work across all systems.
+- APK size is within the target agreed in Module 1, and every release file is under the hosting limits.
+- ASSETS.md is complete, and every asset has a valid license.
+
+22.2 Gameplay
+- All 7 land regions and the Sunken Harbor are reachable and playable.
+- Swimming, oxygen, and diving work as described in Section 5.9.
+- All 6 bosses can be defeated.
+- All 36 creature species are present, and tameable ones can be tamed as described.
+- Day, night, caves, fear, and weather all work as described.
+- The Part 1 ending is reachable and ends on the cliffhanger.
+
+22.3 Usability
+- All menus and the HUD are usable with one hand.
+- Arabic and English are complete, with no missing strings.
+- Accessibility options (Section 14.10) all work.
+
+22.4 Content
+- The story progresses through all six beats and the main quest chain.
+- No copyrighted or trademarked material appears anywhere in the game.
+
+==============================================================
+23. OPEN QUESTIONS (FOR THE OWNER)
+==============================================================
+
+23.1 Title: confirm or replace "VOXEL ISLE" and "The Silent Tribe."
+23.2 Final size target: around 2 GB was mentioned, and up to 10 GB has also been discussed. Module 1 decides the delivery method.
+23.3 Island name: confirm "Morrow Vell" or replace it.
+23.4 Part 1 length: confirm the target (20 to 30 days casual, or about 5 days continuous).
+23.5 Taming difficulty: default, or adjustable in Settings?
+23.6 Lowest supported device: confirm the minimum phone, so Module 1 sets the minimum SDK and performance tier.
+23.7 Crediting: confirm that a credits screen listing CC-BY authors is acceptable.
+
+==============================================================
+24. CHANGELOG
+==============================================================
+
+Version 1.0: initial design, survival island concept.
+Version 2.0: The Sleeper's Dream (dream-based story).
+Version 3.0: Part 1 scope. The Silent Tribe story, 7 regions, 36 species, dragons, nocturnal creatures, caves, fear system, 6 bosses, controls, cliffhanger ending.
+Version 4.0: Story rewritten with prologue, Kaelari history, player connection, six beats, and hidden checkpoints. Distribution changed to direct APK via MediaFire and GitHub Releases. Google Play rules removed.
+Version 5.0: Consolidated final edition. Added the asset source map by category with licenses (Section 20), the asset registry and licensing rules (Section 21), water and swimming rules with oxygen (Section 5.9), creature physics (6.10), fall and knockback physics (17.3), tree and vegetation rules (11.2), dive controls (7.3), camera and first-person details (7.8), font licensing (14.1), and an expanded module plan with license registry in Module 1.

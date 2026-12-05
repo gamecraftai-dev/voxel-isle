@@ -1,0 +1,12 @@
+keys,en,ar
+GAME_TITLE,VOXEL ISLE,فوكسل آيل
+GAME_SUBTITLE,The Silent Tribe,القبيلة الصامتة
+M1_HEADER,Module 1: Project Setup,الوحدة 1: إعداد المشروع
+M1_BODY,Blank test scene. No gameplay yet.,مشهد اختبار فارغ. لا توجد لعبة بعد.
+LABEL_ENGINE,Engine,المحرك
+LABEL_RENDERER,Renderer,المُصيِّر
+LABEL_ARCH,CPU architecture,معمارية المعالج
+LABEL_OS,System,النظام
+LABEL_SCREEN,Screen,الشاشة
+LABEL_LANG,Language,اللغة
+BTN_SWITCH_LANG,Switch language,تبديل اللغة
