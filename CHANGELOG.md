@@ -1,5 +1,8 @@
 # Changelog (GDD Section 0.5 / 24)
 
+## 0.2.0, Module 2, 2026-12-05
+Player controller, camera, multi-touch controls, water movement. See docs/MODULE2_RECORD.md. Self-tested on Linux only.
+
 ## 0.1.0, Module 1, 2026-12-05
 ### Added
 - Godot 4.7.2-stable project, Mobile renderer, GDScript 2.0, landscape.

@@ -4,9 +4,9 @@ config_version=5
 [application]
 config/name="VOXEL ISLE"
 config/description="VOXEL ISLE: The Silent Tribe, Part 1"
-run/main_scene="res://scenes/test_scene.tscn"
+run/main_scene="res://scenes/world/m2_arena.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
-config/version="0.1.0"
+config/version="0.2.0"
 
 [display]
 window/size/viewport_width=1280

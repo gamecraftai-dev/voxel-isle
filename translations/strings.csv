@@ -10,3 +10,8 @@ LABEL_OS,System,النظام
 LABEL_SCREEN,Screen,الشاشة
 LABEL_LANG,Language,اللغة
 BTN_SWITCH_LANG,Switch language,تبديل اللغة
+BTN_ATTACK,Attack,هجوم
+BTN_JUMP,Jump,قفز
+BTN_SPRINT,Sprint,ركض
+BTN_INTERACT,Interact,تفاعل
+BTN_CROUCH,Crouch,انحناء
