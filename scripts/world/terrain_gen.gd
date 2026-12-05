@@ -1,0 +1,98 @@
+class_name TerrainGen
+extends RefCounted
+## Seeded island terrain (GDD 2.2, 2.3). Heights come from noise only, so the same seed always gives the same island.
+## Units: blocks. A block at integer height h fills y in [h, h+1). Sea level: water surface at y = 0.
+
+enum Block { AIR, GRASS, DIRT, STONE, SAND, GRAVEL, SNOW }
+
+const SEED: int = 20261205
+const ISLAND_RADIUS: float = 1536.0
+const MIN_HEIGHT: int = -60
+const MAX_HEIGHT: int = 280
+const SEA_LEVEL: float = 0.0
+const BLOCK_COLORS: Array[Color] = [
+	Color(0, 0, 0),
+	Color(0.30, 0.62, 0.28),
+	Color(0.45, 0.32, 0.20),
+	Color(0.52, 0.53, 0.56),
+	Color(0.88, 0.82, 0.58),
+	Color(0.50, 0.48, 0.46),
+	Color(0.95, 0.97, 1.00),
+]
+
+static var _cont: FastNoiseLite
+static var _warp: FastNoiseLite
+static var _detail: FastNoiseLite
+static var _ridge: FastNoiseLite
+static var _ready_flag: bool = false
+
+## Builds the noise objects. Call once on the main thread before any worker uses the terrain.
+static func setup() -> void:
+	if _ready_flag:
+		return
+	_cont = _make_noise(SEED, 0.0015, 4, FastNoiseLite.FRACTAL_FBM)
+	_warp = _make_noise(SEED + 1, 0.002, 2, FastNoiseLite.FRACTAL_FBM)
+	_detail = _make_noise(SEED + 2, 0.02, 2, FastNoiseLite.FRACTAL_FBM)
+	_ridge = _make_noise(SEED + 3, 0.0009, 2, FastNoiseLite.FRACTAL_RIDGED)
+	_ready_flag = true
+
+static func _make_noise(seed_value: int, freq: float, octaves: int, fractal: int) -> FastNoiseLite:
+	var n: FastNoiseLite = FastNoiseLite.new()
+	n.seed = seed_value
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	n.frequency = freq
+	n.fractal_type = fractal as FastNoiseLite.FractalType
+	n.fractal_octaves = octaves
+	return n
+
+## Terrain surface height (top solid block) at a world column.
+static func height_at(x: int, z: int) -> int:
+	var fx: float = float(x)
+	var fz: float = float(z)
+	var wx: float = fx + _warp.get_noise_2d(fx, fz) * 60.0
+	var wz: float = fz + _warp.get_noise_2d(fx + 500.0, fz - 500.0) * 60.0
+	var d: float = sqrt(wx * wx + wz * wz) / ISLAND_RADIUS
+	var mask: float = smoothstep(1.0, 0.55, d)
+	var cont: float = _cont.get_noise_2d(fx, fz)
+	var ridge: float = (_ridge.get_noise_2d(fx, fz) + 1.0) * 0.5
+	var base: float = lerpf(-48.0, 5.0, mask) + cont * 7.0 * mask
+	var hills: float = _detail.get_noise_2d(fx, fz) * 2.5 * mask
+	var mount: float = mask * mask * pow(ridge, 2.4) * 278.0 * clampf(cont + 0.7, 0.0, 1.0)
+	var h: float = base + hills + mount
+	return clampi(int(floor(h)), MIN_HEIGHT, MAX_HEIGHT)
+
+## Block type of the top surface for a column height.
+static func surface_block(h: int) -> int:
+	if h <= 2:
+		return Block.SAND if h > -45 else Block.GRAVEL
+	if h >= 215:
+		return Block.SNOW
+	if h >= 150:
+		return Block.STONE
+	return Block.GRASS
+
+## Block type at depth below the surface (0 is the surface block).
+static func block_for_depth(top: int, depth: int) -> int:
+	if depth == 0:
+		return top
+	if top == Block.GRASS and depth <= 3:
+		return Block.DIRT
+	if top == Block.SAND and depth <= 3:
+		return Block.SAND
+	return Block.STONE
+
+## Block type at a world position (AIR above the surface). No edits yet.
+static func block_at(x: int, y: int, z: int) -> int:
+	var h: int = height_at(x, z)
+	if y > h:
+		return Block.AIR
+	return block_for_depth(surface_block(h), h - y)
+
+## Finds a beach spawn on the western shore: first dry column walking inland from the sea.
+static func find_spawn() -> Vector3:
+	var x: int = int(-ISLAND_RADIUS * 1.3)
+	while x < 0:
+		if height_at(x, 0) >= 1:
+			return Vector3(x + 2.5, float(height_at(x + 2, 0)) + 1.2, 0.5)
+		x += 1
+	return Vector3(0.5, float(height_at(0, 0)) + 2.0, 0.5)

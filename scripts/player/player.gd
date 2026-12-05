@@ -10,7 +10,8 @@ signal stamina_changed(value: float)
 
 enum Mode { GROUND, WADE, SWIM_SURFACE, SWIM_DIVE }
 
-const WALK_SPEED: float = 3.5
+const WALK_SPEED: float = 2.0
+const STEP_HEIGHT: float = 1.05
 const SPRINT_MULT: float = 1.6
 const CROUCH_MULT: float = 0.5
 const SWIM_MULT: float = 0.5
@@ -196,8 +197,21 @@ func _ground_move(delta: float, jump_edge: bool) -> void:
 	velocity.z = move_toward(velocity.z, target.z, accel * delta)
 	if jump_edge and is_on_floor() and not is_crouching:
 		velocity.y = JUMP_VELOCITY
+	_auto_step(dir)
 	move_and_slide()
 	_track_landing()
+
+## Climbs a one-block step in the move direction without a jump (touch friendly, GDD 4).
+func _auto_step(dir: Vector3) -> void:
+	if not is_on_floor() or dir.length() < 0.1 or is_crouching:
+		return
+	var ahead: Vector3 = dir.normalized() * 0.25
+	if not test_move(global_transform, ahead):
+		return
+	var raised: Transform3D = global_transform.translated(Vector3(0, STEP_HEIGHT, 0))
+	if test_move(global_transform, Vector3(0, STEP_HEIGHT, 0)) or test_move(raised, ahead):
+		return
+	global_position.y += STEP_HEIGHT
 
 func _track_landing() -> void:
 	var on_floor: bool = is_on_floor()

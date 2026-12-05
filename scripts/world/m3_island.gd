@@ -1,0 +1,64 @@
+extends Node3D
+## Module 3 scene: the island terrain, ocean and the player on the west beach.
+
+var player: Player
+var rig: CameraRig
+var controls: TouchControls
+var input_state: InputState
+var terrain: TerrainWorld
+
+func _ready() -> void:
+	TerrainGen.setup()
+	_build_environment()
+	terrain = TerrainWorld.new()
+	add_child(terrain)
+	var ocean: WaterZone = WaterZone.new()
+	ocean.size_xz = Vector2(6000, 6000)
+	ocean.depth = 80.0
+	add_child(ocean)
+	_spawn_player()
+	terrain.focus = player
+	var layer: CanvasLayer = CanvasLayer.new()
+	add_child(layer)
+	controls = TouchControls.new()
+	layer.add_child(controls)
+	controls.bind(input_state)
+
+func _build_environment() -> void:
+	var env: Environment = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.55, 0.78, 0.92)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.7, 0.72, 0.8)
+	env.ambient_light_energy = 0.7
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.6, 0.8, 0.92)
+	env.fog_density = 0.0015
+	var we: WorldEnvironment = WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, 30, 0)
+	add_child(sun)
+
+func _spawn_player() -> void:
+	input_state = InputState.new()
+	add_child(input_state)
+	player = Player.new()
+	player.position = TerrainGen.find_spawn()
+	player.set_physics_process(false)
+	add_child(player)
+	player.set_input(input_state)
+	rig = CameraRig.new()
+	rig.target = player
+	add_child(rig)
+	player.camera_rig = rig
+	# Physics starts once the ground under the player exists.
+	get_tree().create_timer(0.1).timeout.connect(_try_start)
+
+func _try_start() -> void:
+	var c: Vector2i = TerrainWorld.chunk_of(player.global_position)
+	if terrain.chunks.has(c):
+		player.set_physics_process(true)
+	else:
+		get_tree().create_timer(0.1).timeout.connect(_try_start)

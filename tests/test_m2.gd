@@ -80,11 +80,11 @@ func test_movement() -> void:
 	var z0: float = player.global_position.z
 	inp.touch_move = Vector2(0, -1)
 	await frames(60)
-	check("walk speed 3.5", absf(flat_speed() - 3.5) < 0.1, "v=%.2f" % flat_speed())
-	check("walk moves forward (-Z)", player.global_position.z < z0 - 2.5, "dz=%.2f" % (player.global_position.z - z0))
+	check("walk speed 2.0", absf(flat_speed() - 2.0) < 0.1, "v=%.2f" % flat_speed())
+	check("walk moves forward (-Z)", player.global_position.z < z0 - 1.5, "dz=%.2f" % (player.global_position.z - z0))
 	inp.sprint_held = true
 	await frames(30)
-	check("sprint 1.6x walk", absf(flat_speed() - 5.6) < 0.15, "v=%.2f" % flat_speed())
+	check("sprint 1.6x walk", absf(flat_speed() - Player.WALK_SPEED * 1.6) < 0.15, "v=%.2f" % flat_speed())
 	check("sprint drains stamina", player.stamina < 100.0 - 5.0, "stamina=%.1f" % player.stamina)
 	inp.sprint_held = false
 	inp.touch_move = Vector2.ZERO
@@ -95,13 +95,13 @@ func test_movement() -> void:
 	await frames(10)
 	inp.touch_move = Vector2(0, -1)
 	await frames(40)
-	check("movement follows camera yaw", player.velocity.x < -3.0 and absf(player.velocity.z) < 0.2, "v=%s" % str(player.velocity))
+	check("movement follows camera yaw", player.velocity.x < -1.8 and absf(player.velocity.z) < 0.2, "v=%s" % str(player.velocity))
 	inp.touch_move = Vector2.ZERO
 	# Keyboard fallback.
 	place(Vector3(0, 0.05, 0))
 	Input.action_press("move_forward")
 	await frames(40)
-	check("keyboard fallback moves", player.velocity.z < -3.0, "vz=%.2f" % player.velocity.z)
+	check("keyboard fallback moves", player.velocity.z < -1.8, "vz=%.2f" % player.velocity.z)
 	Input.action_release("move_forward")
 	await frames(20)
 	# Terminal velocity.
@@ -161,7 +161,7 @@ func test_crouch() -> void:
 	check("crouch collider is half height", is_equal_approx(player._shape.height, Player.CROUCH_HEIGHT), "h=%.2f" % player._shape.height)
 	inp.touch_move = Vector2(0, -1)
 	await frames(60)
-	check("crouch speed half of walk", absf(flat_speed() - 1.75) < 0.1, "v=%.2f" % flat_speed())
+	check("crouch speed half of walk", absf(flat_speed() - Player.WALK_SPEED * 0.5) < 0.1, "v=%.2f" % flat_speed())
 	inp.touch_move = Vector2.ZERO
 	inp.set_crouch(true)
 	inp.set_crouch(false)
@@ -182,7 +182,7 @@ func test_crouch() -> void:
 	inp.touch_move = Vector2(0, -1)
 	await frames(240)
 	inp.touch_move = Vector2.ZERO
-	check("crouching player enters low tunnel", player.global_position.x < -13.0, "x=%.2f" % player.global_position.x)
+	check("crouching player enters low tunnel", player.global_position.x < -12.5, "x=%.2f" % player.global_position.x)
 	inp.set_crouch(true)
 	inp.set_crouch(false)
 	await frames(5)
@@ -197,7 +197,7 @@ func test_water() -> void:
 	check("surface: head not underwater", not player.head_underwater)
 	inp.touch_move = Vector2(1, 0)
 	await frames(40)
-	check("swim speed 0.5x walk", absf(flat_speed() - 1.75) < 0.1, "v=%.2f" % flat_speed())
+	check("swim speed 0.5x walk", absf(flat_speed() - Player.WALK_SPEED * 0.5) < 0.1, "v=%.2f" % flat_speed())
 	var st: float = player.stamina
 	await frames(60)
 	check("swimming drains stamina slowly", player.stamina < st and st - player.stamina < 6.0, "d=%.2f" % (st - player.stamina))
@@ -230,7 +230,7 @@ func test_water() -> void:
 	check("shallow water is wade mode", player.mode == Player.Mode.WADE, "mode=%d" % player.mode)
 	inp.touch_move = Vector2(0, -1)
 	await frames(30)
-	check("wade speed half", absf(flat_speed() - 1.75) < 0.1, "v=%.2f" % flat_speed())
+	check("wade speed half", absf(flat_speed() - Player.WALK_SPEED * 0.5) < 0.1, "v=%.2f" % flat_speed())
 	inp.touch_move = Vector2.ZERO
 	place(Vector3(0, 0.05, 0))
 	await frames(10)

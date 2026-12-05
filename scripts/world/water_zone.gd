@@ -13,7 +13,7 @@ func _ready() -> void:
 	mesh.mesh = box
 	mesh.position = Vector3(0, -depth * 0.5, 0)
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.1, 0.6, 0.75, 0.45)
+	mat.albedo_color = Color(0.05, 0.42, 0.66, 0.62)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mesh.material_override = mat
