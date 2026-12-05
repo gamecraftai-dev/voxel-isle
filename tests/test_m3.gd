@@ -73,10 +73,11 @@ func _initialize() -> void:
 	w.focus = f
 	for i: int in 600:
 		await process_frame
-		if w.is_settled() and w.loaded_count() > 100:
+		if w.is_settled() and w.loaded_count() > 40:
 			break
-	print("loaded ", w.loaded_count())
-	check("streaming loaded columns", w.loaded_count() > 100)
+	print("loaded ", w.loaded_count(), " lod ", w.lod_count())
+	check("streaming loaded columns (render distance 4)", w.loaded_count() > 40 and w.loaded_count() < 70)
+	check("far LOD tiles loaded", w.lod_count() > 30)
 	var before: int = w.loaded_count()
 	f.position = spawn + Vector3(400, 0, 0)
 	for i: int in 600:
@@ -84,7 +85,7 @@ func _initialize() -> void:
 		if w.is_settled():
 			break
 	check("streaming follows focus", w.chunks.has(TerrainWorld.chunk_of(f.position)))
-	check("old columns unloaded", w.loaded_count() < before + 400)
+	check("old columns unloaded", w.loaded_count() < 70)
 	w.queue_free()
 	await process_frame
 	print("FAILS ", fails)

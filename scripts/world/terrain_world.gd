@@ -1,21 +1,28 @@
 class_name TerrainWorld
 extends Node3D
-## Streams terrain chunks around a focus node. Meshing runs on one worker thread (GDD 17).
-## LOD: columns within NEAR_RADIUS get full collision; farther ones are visual only.
+## Streams terrain around a focus node. Detailed 16x16 columns inside the render distance, coarse LOD tiles beyond (GDD 11.1).
+## Meshing runs on one worker thread (GDD 17). Columns within NEAR_RADIUS get collision; all others are visual only.
 
 const SIZE: int = ChunkMesher.SIZE
-const NEAR_RADIUS: int = 6
-const VIEW_RADIUS: int = 14
+const NEAR_RADIUS: int = 3
+const LOD_RADIUS_BLOCKS: int = 1100
+const LOD_SIZE: int = LodMesher.TILE
 const MAX_APPLY_PER_FRAME: int = 3
 
 var focus: Node3D
 var chunks: Dictionary = {}
+var lod_tiles: Dictionary = {}
+## Render distance in chunks (GDD 11.1: 2 to 6). Settings will drive this; Medium default is 4.
+var render_distance: int = 4
 var _requested: Dictionary = {}
+var _lod_requested: Dictionary = {}
 var _thread: Thread = Thread.new()
 var _mutex: Mutex = Mutex.new()
 var _sem: Semaphore = Semaphore.new()
 var _jobs: Array[Vector3i] = []
+var _lod_jobs: Array[Vector2i] = []
 var _done: Array[Dictionary] = []
+var _busy: bool = false
 var _quit: bool = false
 var _material: StandardMaterial3D
 var _last_center: Vector2i = Vector2i(1 << 30, 1 << 30)
@@ -46,52 +53,81 @@ func _process(_delta: float) -> void:
 static func chunk_of(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x / SIZE), floori(p.z / SIZE))
 
-## Number of chunk columns currently loaded.
+## Number of detailed chunk columns currently loaded.
 func loaded_count() -> int:
 	return chunks.size()
 
-## True when every column within the radius of the focus is loaded and no jobs are pending.
+## Number of far LOD tiles currently loaded.
+func lod_count() -> int:
+	return lod_tiles.size()
+
+## Changes the render distance (clamped to 2..6) and refreshes what is loaded.
+func set_render_distance(chunks_count: int) -> void:
+	render_distance = clampi(chunks_count, 2, 6)
+	_last_center = Vector2i(1 << 30, 1 << 30)
+
+## True when no jobs or results are pending.
 func is_settled() -> bool:
 	_mutex.lock()
-	var pending: int = _jobs.size() + _done.size()
+	var pending: int = _jobs.size() + _lod_jobs.size() + _done.size()
+	var busy: bool = _busy
 	_mutex.unlock()
-	return pending == 0 and not _requested.has("busy")
+	return pending == 0 and not busy
 
 func _queue_around(c: Vector2i) -> void:
+	var r: int = render_distance
 	var wanted: Array[Vector3i] = []
-	for dx: int in range(-VIEW_RADIUS, VIEW_RADIUS + 1):
-		for dz: int in range(-VIEW_RADIUS, VIEW_RADIUS + 1):
+	for dx: int in range(-r, r + 1):
+		for dz: int in range(-r, r + 1):
 			var d2: int = dx * dx + dz * dz
-			if d2 > VIEW_RADIUS * VIEW_RADIUS:
+			if d2 > r * r:
 				continue
 			var key: Vector2i = Vector2i(c.x + dx, c.y + dz)
-			var near: int = 1 if d2 <= NEAR_RADIUS * NEAR_RADIUS else 0
-			if chunks.has(key):
-				continue
-			if _requested.has(key):
+			if chunks.has(key) or _requested.has(key):
 				continue
 			_requested[key] = true
-			wanted.append(Vector3i(key.x, key.y, near * 1000000 + d2))
-	wanted.sort_custom(func(a: Vector3i, b: Vector3i) -> bool: return (a.z % 1000000) < (b.z % 1000000))
+			wanted.append(Vector3i(key.x, key.y, d2))
+	wanted.sort_custom(func(a: Vector3i, b: Vector3i) -> bool: return a.z < b.z)
+	var lod_wanted: Array[Vector2i] = []
+	var lc: Vector2i = Vector2i(floori(focus.global_position.x / LOD_SIZE), floori(focus.global_position.z / LOD_SIZE))
+	var lr: int = LOD_RADIUS_BLOCKS / LOD_SIZE + 1
+	var inner: float = float(r * SIZE) + 0.0
+	for dx2: int in range(-lr, lr + 1):
+		for dz2: int in range(-lr, lr + 1):
+			var key2: Vector2i = Vector2i(lc.x + dx2, lc.y + dz2)
+			var center: Vector2 = Vector2((key2.x + 0.5) * LOD_SIZE, (key2.y + 0.5) * LOD_SIZE)
+			var dist: float = center.distance_to(Vector2(focus.global_position.x, focus.global_position.z))
+			if dist > LOD_RADIUS_BLOCKS or dist < inner - LOD_SIZE * 0.5:
+				continue
+			if lod_tiles.has(key2) or _lod_requested.has(key2):
+				continue
+			_lod_requested[key2] = true
+			lod_wanted.append(key2)
 	_mutex.lock()
 	_jobs.clear()
 	for w: Vector3i in wanted:
 		_jobs.append(w)
+	for t: Vector2i in lod_wanted:
+		_lod_jobs.append(t)
 	_mutex.unlock()
-	# Anything requested but no longer wanted is dropped from the map so it can be asked again later.
-	var keep: Dictionary = {}
-	for w2: Vector3i in wanted:
-		keep[Vector2i(w2.x, w2.y)] = true
-	for k: Variant in _requested.keys():
-		if not keep.has(k) and not chunks.has(k):
-			_requested.erase(k)
-	# Unload far columns.
-	for k2: Variant in chunks.keys():
-		var kk: Vector2i = k2
-		if (kk - c).length_squared() > (VIEW_RADIUS + 2) * (VIEW_RADIUS + 2):
+	# Unload far columns and far tiles.
+	for k: Variant in chunks.keys():
+		var kk: Vector2i = k
+		if (kk - c).length_squared() > (r + 2) * (r + 2):
 			(chunks[kk] as Node).queue_free()
 			chunks.erase(kk)
 			_requested.erase(kk)
+	for k2: Variant in _requested.keys():
+		if not chunks.has(k2) and ((k2 as Vector2i) - c).length_squared() > (r + 2) * (r + 2):
+			_requested.erase(k2)
+	var fp: Vector2 = Vector2(focus.global_position.x, focus.global_position.z)
+	for k3: Variant in lod_tiles.keys():
+		var tk: Vector2i = k3
+		var cen: Vector2 = Vector2((tk.x + 0.5) * LOD_SIZE, (tk.y + 0.5) * LOD_SIZE)
+		if cen.distance_to(fp) > LOD_RADIUS_BLOCKS + LOD_SIZE * 2 or cen.distance_to(fp) < inner - LOD_SIZE * 1.5:
+			(lod_tiles[tk] as Node).queue_free()
+			lod_tiles.erase(tk)
+			_lod_requested.erase(tk)
 	_sem.post()
 
 func _worker() -> void:
@@ -102,16 +138,31 @@ func _worker() -> void:
 			if _quit:
 				_mutex.unlock()
 				return
-			if _jobs.is_empty():
-				_mutex.unlock()
-				break
-			var job: Vector3i = _jobs.pop_front()
+			var data: Dictionary = {}
+			var chunk_job: Vector3i = Vector3i.ZERO
+			var lod_job: Vector2i = Vector2i.ZERO
+			var kind: int = 0
+			if not _jobs.is_empty():
+				chunk_job = _jobs.pop_front()
+				kind = 1
+			elif not _lod_jobs.is_empty():
+				lod_job = _lod_jobs.pop_front()
+				kind = 2
+			_busy = kind != 0
 			_mutex.unlock()
-			var near: bool = (job.z % 1000000) <= NEAR_RADIUS * NEAR_RADIUS
-			var data: Dictionary = ChunkMesher.build(job.x, job.y, near)
-			data["key"] = Vector2i(job.x, job.y)
+			if kind == 0:
+				break
+			if kind == 1:
+				data = ChunkMesher.build(chunk_job.x, chunk_job.y, chunk_job.z <= NEAR_RADIUS * NEAR_RADIUS)
+				data["key"] = Vector2i(chunk_job.x, chunk_job.y)
+				data["lod"] = false
+			else:
+				data = LodMesher.build(lod_job.x, lod_job.y)
+				data["key"] = lod_job
+				data["lod"] = true
 			_mutex.lock()
 			_done.append(data)
+			_busy = false
 			_mutex.unlock()
 
 func _apply_results() -> void:
@@ -121,11 +172,13 @@ func _apply_results() -> void:
 		batch.append(_done.pop_front())
 	_mutex.unlock()
 	for data: Dictionary in batch:
-		_add_chunk(data)
+		_add_mesh(data)
 
-func _add_chunk(data: Dictionary) -> void:
+func _add_mesh(data: Dictionary) -> void:
 	var key: Vector2i = data["key"]
-	if chunks.has(key) or (data["verts"] as PackedVector3Array).is_empty():
+	var is_lod: bool = data["lod"]
+	var store: Dictionary = lod_tiles if is_lod else chunks
+	if store.has(key) or (data["verts"] as PackedVector3Array).is_empty():
 		return
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -138,16 +191,18 @@ func _add_chunk(data: Dictionary) -> void:
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = _material
-	mi.position = Vector3(key.x * SIZE, 0, key.y * SIZE)
+	var span: int = LOD_SIZE if is_lod else SIZE
+	mi.position = Vector3(key.x * span, 0, key.y * span)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var faces: PackedVector3Array = data["faces"]
-	if not faces.is_empty():
-		var body: StaticBody3D = StaticBody3D.new()
-		var cs: CollisionShape3D = CollisionShape3D.new()
-		var shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
-		shape.set_faces(faces)
-		cs.shape = shape
-		body.add_child(cs)
-		mi.add_child(body)
+	if not is_lod:
+		var faces: PackedVector3Array = data["faces"]
+		if not faces.is_empty():
+			var body: StaticBody3D = StaticBody3D.new()
+			var cs: CollisionShape3D = CollisionShape3D.new()
+			var shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
+			shape.set_faces(faces)
+			cs.shape = shape
+			body.add_child(cs)
+			mi.add_child(body)
 	add_child(mi)
-	chunks[key] = mi
+	store[key] = mi
