@@ -160,16 +160,31 @@ class TreeBuf:
 	var norms: PackedVector3Array = PackedVector3Array()
 	var cols: PackedColorArray = PackedColorArray()
 
-## Conifer: tapered trunk and four stacked cones (about 70 triangles).
+## Conifer: trunk and five tiers of drooping branches with needle clumps (about 330 triangles).
 static func _build_pine() -> ArrayMesh:
 	var st: TreeBuf = _new_state()
 	var bark: Color = Color(0.30, 0.20, 0.12)
-	_ring_tube(st, 0.0, 3.2, 0.26, 0.12, 6, bark, 0.0)
-	var green: Color = Color(0.10, 0.34, 0.16)
-	_cone(st, 1.4, 2.4, 1.7, 8, green)
-	_cone(st, 2.6, 2.2, 1.35, 8, green * 1.1)
-	_cone(st, 3.8, 2.0, 1.0, 8, green * 1.2)
-	_cone(st, 4.9, 1.9, 0.65, 8, green * 1.3)
+	_ring_tube(st, 0.0, 6.2, 0.26, 0.05, 6, bark, 0.0)
+	var green: Color = Color(0.13, 0.36, 0.14)
+	for t: int in range(5):
+		var y: float = 1.5 + float(t) * 0.95
+		var reach: float = 1.9 - float(t) * 0.30
+		var n: int = 6 if t < 3 else 5
+		for k: int in range(n):
+			var ang: float = TAU * float(k) / float(n) + float(t) * 0.7
+			var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
+			var a: Vector3 = Vector3(0, y, 0)
+			var b: Vector3 = dir * reach + Vector3(0, y - 0.45, 0)
+			_limb(st, a, b, 0.07, 0.03, bark)
+			var side: Vector3 = Vector3(-dir.z, 0.0, dir.x) * (reach * 0.8)
+			var tip: Vector3 = dir * reach + Vector3(0, y - 0.5, 0)
+			var c: Color = green * (0.85 + 0.1 * float(t))
+			_tri(st, a + Vector3(0, 0.12, 0), tip + side, tip - side, c, 1.0)
+			_tri(st, a + Vector3(0, 0.12, 0), tip - side, tip + side, c * 0.6, 1.0)
+			var mid: Vector3 = (a + tip) * 0.5 + Vector3(0, 0.3, 0)
+			_tri(st, a + Vector3(0, 0.3, 0), mid + side * 0.7 + Vector3(0, 0.1, 0), mid - side * 0.7 + Vector3(0, 0.1, 0), c * 1.2, 1.0)
+			_tri(st, mid, tip + side * 0.9, tip - side * 0.9, c * 1.1, 1.0)
+	_cone(st, 5.2, 1.5, 0.45, 6, green * 1.3)
 	return _finish(st)
 
 ## Tapered limb between two points (5 sides, 10 triangles).
