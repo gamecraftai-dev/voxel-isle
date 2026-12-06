@@ -29,7 +29,7 @@ func _ready() -> void:
 	else:
 		add_child(terrain)
 	var ocean: WaterZone = WaterZone.new()
-	ocean.size_xz = Vector2(6000, 6000)
+	ocean.size_xz = Vector2(10000, 10000)
 	ocean.depth = 80.0
 	add_child(ocean)
 	_spawn_player()
