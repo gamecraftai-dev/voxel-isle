@@ -123,8 +123,8 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.80, 0.82, 0.86)
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color(0.78, 0.82, 0.90)
+	env.ambient_light_energy = 0.54
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.62, 0.80, 0.95)
 	env.fog_density = 0.0012
@@ -141,8 +141,8 @@ func _build_environment() -> void:
 	add_child(we)
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, 30, 0)
-	sun.light_energy = 1.25
-	sun.light_color = Color(1.0, 0.96, 0.88)
+	sun.light_energy = 1.4
+	sun.light_color = Color(1.0, 0.94, 0.84)
 	# GDD 16.2: directional shadows belong to High/Ultra. No tier setting exists yet, so they are opt-in for capture runs only.
 	if OS.get_environment("VI_SHADOWS") == "1":
 		sun.shadow_enabled = true

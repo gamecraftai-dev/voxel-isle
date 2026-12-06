@@ -31,7 +31,7 @@ void sky() {
 		vec2 uv = d.xz / (d.y + 0.15) * 1.3 + vec2(TIME * 0.01, TIME * 0.004);
 		float n = vnoise(uv) * 0.65 + vnoise(uv * 2.3) * 0.35;
 		float cover = smoothstep(0.40, 0.62, n) * smoothstep(0.02, 0.25, d.y);
-		col = mix(col, cloud_color * (0.92 + 0.08 * n), cover * 0.9);
+		col = mix(col, cloud_color * (0.80 + 0.2 * smoothstep(0.45, 0.75, n)), cover * 0.9);
 	}
 	COLOR = col;
 }
