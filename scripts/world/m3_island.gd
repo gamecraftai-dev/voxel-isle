@@ -59,6 +59,12 @@ func _ready() -> void:
 	inventory_screen = InventoryScreen.new()
 	layer.add_child(inventory_screen)
 	inventory_screen.bind(inventory, survival.stats, player, crafting)
+	if OS.has_feature("qa") or OS.get_environment("VI_QA") == "1":
+		var qa: QaLog = QaLog.new()
+		qa.player = player
+		qa.survival = survival
+		qa.input = input_state
+		add_child(qa)
 	death_screen = DeathScreen.new()
 	layer.add_child(death_screen)
 	survival.died.connect(_on_died)

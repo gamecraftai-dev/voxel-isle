@@ -88,6 +88,24 @@ func _input(event: InputEvent) -> void:
 	if m != null:
 		input.add_zoom((1.0 - m.factor) * 6.0)
 
+func _notification(what: int) -> void:
+	# Losing focus (call, notification shade, app switch) can swallow touch releases: let go of everything.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		release_all()
+
+## Releases every finger, button and the joystick so no input stays stuck.
+func release_all() -> void:
+	_fingers.clear()
+	_look_positions.clear()
+	if input != null:
+		input.touch_move = Vector2.ZERO
+		input.sprint_held = false
+		input.jump_held = false
+		input.set_attack(false)
+		input.set_crouch(false)
+	_joy_thumb = _joy_center
+	queue_redraw()
+
 func _touch_down(index: int, pos: Vector2) -> void:
 	for n: String in BUTTON_ORDER:
 		if TouchLayout.hit(_layout[n], pos):
