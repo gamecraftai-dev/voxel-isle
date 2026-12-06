@@ -63,7 +63,7 @@ static func drop_for_block(block: int, cell: Vector3i) -> StringName:
 		TerrainGen.Block.LOG:
 			return &"wood"
 		TerrainGen.Block.LEAVES:
-			return &"fiber" if ((cell.x * 73856093) ^ (cell.y * 19349663) ^ (cell.z * 83492791)) & 1 == 0 else &""
+			return &"fiber" if (TerrainGen.mix3(cell.x, cell.y, cell.z) >> 7) & 1 == 0 else &""
 		TerrainGen.Block.STONE:
 			return &"stone"
 		TerrainGen.Block.CLAY:

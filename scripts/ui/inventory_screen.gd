@@ -1,6 +1,6 @@
 class_name InventoryScreen
 extends Control
-## Inventory and crafting overlay (GDD 14.5, 10.1): tabs, 6-column grid, use / split / drop, recipe list with craft times.
+## Inventory and crafting overlay (GDD 14.5, 10.1): tabs, 6-column grid, recipes below (stacked for portrait), use / split / drop, recipe list with craft times.
 ## A small bag button at the top right opens it. The game keeps running while it is open.
 
 signal dropped(id: StringName, count: int)
@@ -55,13 +55,13 @@ func _ready() -> void:
 	shade.color = Color(0, 0, 0, 0.8)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_panel.add_child(shade)
-	var root: HBoxContainer = HBoxContainer.new()
+	var root: VBoxContainer = VBoxContainer.new() # stacked: portrait phones have no room for two columns
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.offset_left = 24
 	root.offset_right = -24
 	root.offset_top = 150
 	root.offset_bottom = -90
-	root.add_theme_constant_override("separation", 20)
+	root.add_theme_constant_override("separation", 12)
 	_panel.add_child(root)
 	root.add_child(_build_left())
 	root.add_child(_build_right())
@@ -70,8 +70,8 @@ func _ready() -> void:
 
 func _build_left() -> Control:
 	var col: VBoxContainer = VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.size_flags_stretch_ratio = 1.4
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.size_flags_stretch_ratio = 1.3
 	var tabs: HFlowContainer = HFlowContainer.new()
 	var names: Array[String] = ["all"]
 	names.append_array(ItemDB.TABS)
@@ -84,8 +84,11 @@ func _build_left() -> Control:
 	col.add_child(tabs)
 	_grid = GridContainer.new()
 	_grid.columns = Inventory.COLUMNS
-	_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(_grid)
+	var gscroll: ScrollContainer = ScrollContainer.new()
+	gscroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	gscroll.add_child(_grid)
+	col.add_child(gscroll)
 	_detail = Label.new()
 	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_detail)
@@ -102,13 +105,19 @@ func _build_left() -> Control:
 func _build_right() -> Control:
 	var col: VBoxContainer = VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var title: Label = Label.new()
 	title.text = tr("LABEL_CRAFTING")
 	col.add_child(title)
 	_progress = Label.new()
 	col.add_child(_progress)
 	_recipes = VBoxContainer.new()
-	col.add_child(_recipes)
+	_recipes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var rscroll: ScrollContainer = ScrollContainer.new() # long recipe lists scroll
+	rscroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rscroll.add_child(_recipes)
+	col.add_child(rscroll)
 	return col
 
 ## Opens or closes the overlay.
@@ -130,8 +139,8 @@ func _select(i: int) -> void:
 	_refresh()
 
 func _refresh() -> void:
-	if _grid == null or inv == null:
-		return
+	if _grid == null or inv == null or not is_open():
+		return # rebuilt on open, so pickups while closed cost nothing
 	for c: Node in _grid.get_children():
 		c.queue_free()
 	for i: int in inv.indices_for_tab(tab):
@@ -176,7 +185,7 @@ func _on_action(key: String) -> void:
 		return
 	var id: StringName = inv.slots[selected]["id"]
 	if key == "BTN_USE":
-		Consumables.use(inv, id, stats, player)
+		Consumables.use(inv, id, stats, player, selected)
 	elif key == "BTN_SPLIT":
 		inv.split(selected)
 	elif key == "BTN_DROP":

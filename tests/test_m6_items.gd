@@ -70,10 +70,10 @@ func _initialize() -> void:
 		return not Consumables.use(i2, &"berries", d, null)).call())
 	# recipes and queue
 	var ri: Inventory = Inventory.new()
-	check("cannot craft without ingredients", not Recipes.can_craft(ri, Recipes.find(&"bandage"), "bench", 0))
+	check("cannot craft without ingredients", not Recipes.can_craft(ri, Recipes.find(&"bandage"), "hand", 0))
 	ri.add(&"fiber", 2)
 	ri.add(&"hide", 1)
-	check("can craft bandage by hand", Recipes.can_craft(ri, Recipes.find(&"bandage"), "bench", 0))
+	check("can craft bandage by hand", Recipes.can_craft(ri, Recipes.find(&"bandage"), "hand", 0))
 	check("axe needs a workbench", not Recipes.can_craft(ri, Recipes.find(&"stone_axe"), "bench", 0))
 	var q: CraftingQueue = CraftingQueue.new()
 	q.inv = ri
@@ -112,6 +112,27 @@ func _initialize() -> void:
 	for i5: int in 100:
 		if ItemDB.drop_for_block(TerrainGen.Block.LEAVES, Vector3i(i5, 5, 3)) == &"fiber":
 			fib += 1
+	var run: int = 0
+	var worst: int = 0
+	var prev: bool = false
+	for i6: int in 100:
+		var f: bool = ItemDB.drop_for_block(TerrainGen.Block.LEAVES, Vector3i(i6, 5, 3)) == &"fiber"
+		run = run + 1 if (i6 > 0 and f == prev) else 1
+		worst = maxi(worst, run)
+		prev = f
+	check("fiber drops are not a checkerboard (longest run %d)" % worst, worst >= 2 and worst < 12)
 	check("leaves drop fiber about half the time (%d of 100)" % fib, fib > 30 and fib < 70)
+	var fresh: CraftingQueue = CraftingQueue.new()
+	var fi: Inventory = Inventory.new()
+	fi.add(&"wood", 4)
+	fi.add(&"stone", 4)
+	fi.add(&"fiber", 4)
+	fresh.inv = fi
+	check("a fresh queue cannot craft the stone axe (no workbench)", not fresh.start(&"stone_axe"))
+	var ui: Inventory = Inventory.new()
+	ui.add(&"berries", 4)
+	ui.slots[5]["id"] = &"berries"
+	ui.slots[5]["count"] = 2
+	check("remove_at takes from the chosen slot", ui.remove_at(0, 1) and (ui.slots[0]["count"] as int) == 3 and (ui.slots[5]["count"] as int) == 2)
 	print("M6 item tests fails=", fails)
 	quit(fails)

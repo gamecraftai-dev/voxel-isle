@@ -7,8 +7,8 @@ extends Node
 signal finished(id: StringName)
 
 var inv: Inventory
-var station: String = "bench"
-var bench_tier: int = 1
+var station: String = "hand" ## "hand" until a Workbench or campfire exists
+var bench_tier: int = 0
 var station_alive: bool = true
 var jobs: Array[Dictionary] = []
 

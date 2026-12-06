@@ -53,6 +53,18 @@ func has_items(id: StringName, count: int) -> bool:
 	return count_of(id) >= count
 
 ## Removes count of an item (later slots first). Returns false and changes nothing when not enough is held.
+## Removes count items from one slot (the selected one). Returns false, changing nothing, if the slot holds fewer.
+func remove_at(index: int, count: int) -> bool:
+	if index < 0 or index >= SIZE or count <= 0 or (slots[index]["count"] as int) < count:
+		return false
+	var s: Dictionary = slots[index]
+	s["count"] = (s["count"] as int) - count
+	if (s["count"] as int) <= 0:
+		s["id"] = &""
+		s["count"] = 0
+	changed.emit()
+	return true
+
 func remove(id: StringName, count: int) -> bool:
 	if count <= 0 or count_of(id) < count:
 		return false
