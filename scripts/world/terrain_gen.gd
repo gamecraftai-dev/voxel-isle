@@ -85,8 +85,8 @@ static func biome_w(x: float, z: float) -> Vector2:
 	var r: float = Vector2(x, z).length()
 	var a: float = atan2(z, x) + 0.35 * sin(r / 900.0) + 0.2 * sin(x / 1300.0 + z / 700.0)
 	var fade: float = smoothstep(1200.0, 2200.0, r)
-	var d: float = smoothstep(0.0, 1.0, clampf((PI * 0.25 - absf(a - PI * 0.25)) / 0.2, 0.0, 1.0))
-	var ang_i: float = absf(wrapf(a + PI * 0.75, -PI, PI))
+	var d: float = smoothstep(0.0, 1.0, clampf((PI * 0.25 - absf(a - PI * 0.5)) / 0.2, 0.0, 1.0))
+	var ang_i: float = absf(wrapf(a + PI * 0.5, -PI, PI))
 	var i: float = smoothstep(0.0, 1.0, clampf((PI * 0.25 - ang_i) / 0.2, 0.0, 1.0))
 	return Vector2(d, i) * fade
 
@@ -225,7 +225,8 @@ static func tree_in_cell(cx: int, cz: int) -> Dictionary:
 		var tx: int = cx * TREE_CELL + 2 + (hsh >> 8) % 3
 		var tz: int = cz * TREE_CELL + 2 + (hsh >> 14) % 3
 		var g: int = height_at(tx, tz)
-		if g >= 3 and g <= 140 and surface_block(g, tx, tz) == Block.GRASS and _crown_clear(tx, tz, g):
+		var bw: Vector2 = biome_w(float(tx), float(tz))
+		if bw.x < 0.25 and bw.y < 0.25 and g >= 3 and g <= 140 and surface_block(g, tx, tz) == Block.GRASS and _crown_clear(tx, tz, g):
 			tree = {"x": tx, "z": tz, "ground": g, "top": g + 4 + (hsh >> 16) % 6, "kind": (hsh >> 20) % 4, "bdir": (hsh >> 24) % 4}
 	_tree_mutex.lock()
 	_tree_cache[key] = tree

@@ -42,8 +42,8 @@ void fragment() {
 	float br = length(v_w.xz);
 	float ba = atan(v_w.z, v_w.x) + 0.35 * sin(br / 900.0) + 0.2 * sin(v_w.x / 1300.0 + v_w.z / 700.0);
 	float bfade = smoothstep(1200.0, 2200.0, br);
-	float bd = smoothstep(0.0, 1.0, clamp((0.7854 - abs(ba - 0.7854)) / 0.2, 0.0, 1.0)) * bfade;
-	float bi = smoothstep(0.0, 1.0, clamp((0.7854 - abs(mod(ba + 2.3562 + 3.14159, 6.28318) - 3.14159)) / 0.2, 0.0, 1.0)) * bfade;
+	float bd = smoothstep(0.0, 1.0, clamp((0.7854 - abs(ba - 1.5708)) / 0.2, 0.0, 1.0)) * bfade;
+	float bi = smoothstep(0.0, 1.0, clamp((0.7854 - abs(mod(ba + 1.5708 + 3.14159, 6.28318) - 3.14159)) / 0.2, 0.0, 1.0)) * bfade;
 	vec3 dune = mix(vec3(0.78, 0.62, 0.36), vec3(0.68, 0.5, 0.28), mid);
 	vec3 frost = mix(vec3(0.86, 0.9, 0.95), vec3(0.7, 0.78, 0.86), mid);
 	col = mix(col, dune, bd * (1.0 - beach) * (1.0 - smoothstep(0.3, 0.5, slope)));
