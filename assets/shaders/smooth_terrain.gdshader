@@ -6,6 +6,7 @@ uniform vec2 volcanoes[11];
 uniform float volcano_r = 240.0;
 varying vec3 v_w;
 varying vec3 v_n;
+varying float v_vr; // distance to the nearest volcano in radii, computed per vertex (not per pixel)
 
 float h21(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -20,6 +21,11 @@ float vn(vec2 p) {
 
 void vertex() {
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float vr0 = 9.0;
+	for (int i = 0; i < 11; i++) {
+		vr0 = min(vr0, length(v_w.xz - volcanoes[i]) / volcano_r);
+	}
+	v_vr = vr0;
 	v_n = NORMAL;
 }
 
@@ -54,15 +60,12 @@ void fragment() {
 	col *= 0.92 + 0.16 * fine * near + 0.08 * mid;
 	col *= mix(0.55, 1.0, smoothstep(-6.0, 0.5, v_w.y)); // wet and dark under the waterline
 	float wet = (1.0 - smoothstep(0.2, 1.6, v_w.y)) * smoothstep(-0.5, 0.0, v_w.y); // damp sand at the waterline
-	float vr = 9.0;
-	for (int i = 0; i < 11; i++) {
-		vr = min(vr, length(v_w.xz - volcanoes[i]) / volcano_r);
-	}
+	float vr = v_vr;
 	float ash = smoothstep(0.85, 0.45, vr);
 	vec3 lava_rock = mix(vec3(0.16, 0.14, 0.13), vec3(0.26, 0.21, 0.18), mid);
 	col = mix(col, lava_rock * (0.8 + 0.4 * fine), ash);
-	float glow = smoothstep(0.30, 0.10, vr) * (0.5 + 0.5 * vn(v_w.xz * 0.6 + TIME * 0.3));
-	EMISSION = vec3(1.0, 0.35, 0.05) * glow * smoothstep(0.30, 0.10, vr) * 1.6;
+	float glow = smoothstep(0.12, 0.04, vr) * (0.5 + 0.5 * vn(v_w.xz * 0.6 + TIME * 0.3));
+	EMISSION = vec3(1.0, 0.35, 0.05) * glow * smoothstep(0.12, 0.04, vr) * 1.6;
 	ALBEDO = col;
 	ROUGHNESS = mix(0.95, 0.3, max(wet, snow * 0.7));
 	SPECULAR = mix(0.25, 0.7, max(wet, snow));
