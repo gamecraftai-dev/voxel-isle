@@ -49,6 +49,9 @@ func _ready() -> void:
 		var village: SmoothVillage = SmoothVillage.new()
 		village.focus = player
 		add_child(village)
+		var props: SmoothProps = SmoothProps.new()
+		props.focus = player
+		add_child(props)
 	if OS.get_environment("VI_SHADOWS") != "1":
 		var blob: BlobShadow = BlobShadow.new()
 		blob.target = player

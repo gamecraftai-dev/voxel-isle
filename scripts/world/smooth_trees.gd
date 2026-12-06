@@ -141,5 +141,5 @@ static func _add_rock(list: Array, cx: int, cz: int) -> void:
 	var big: bool = slope > 1.2 or (hsh >> 20) % 12 == 0
 	var sc: float = (2.2 + float((hsh >> 22) % 40) / 10.0) if big else (0.35 + float((hsh >> 22) % 60) / 40.0)
 	var basis: Basis = Basis(Vector3.UP, float(hsh % 628) / 100.0).scaled(Vector3(sc * 1.2, sc * (0.7 + float((hsh >> 9) % 40) / 100.0), sc))
-	list.append(Transform3D(basis, Vector3(px, h - sc * 0.25, pz)))
+	list.append(Transform3D(basis, Vector3(px, h - sc * (0.25 + minf(slope, 3.0) * 0.5), pz)))
 

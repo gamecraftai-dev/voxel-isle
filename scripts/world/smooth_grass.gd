@@ -55,6 +55,9 @@ func _build_group(gx: int, gz: int) -> MultiMeshInstance3D:
 			var h: float = TerrainGen.height_f(px, pz)
 			if h < 3.2 or h > 130.0 or TerrainGen.volcano_t(px, pz) < 0.85:
 				continue
+			var bwg: Vector2 = TerrainGen.biome_w(px, pz)
+			if bwg.x > 0.35 or bwg.y > 0.35:
+				continue
 			var slope: float = absf(TerrainGen.height_f(px + 1.5, pz) - h) + absf(TerrainGen.height_f(px, pz + 1.5) - h)
 			if slope > 1.1:
 				continue
