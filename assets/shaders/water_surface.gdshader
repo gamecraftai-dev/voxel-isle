@@ -1,9 +1,13 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
-// Sea look (cheap, not a true reflection): sky colour mixes in at grazing angles and the sun leaves moving glints.
-uniform vec3 deep_color : source_color = vec3(0.05, 0.42, 0.66);
-uniform vec3 sky_color : source_color = vec3(0.62, 0.80, 0.95);
+// Sea look (cheap, no true reflection): wave normals from a few sines, sky colour reflected by the normal, sun glints on the
+// ripples. No texture and no depth read, so it costs one cheap fragment pass.
+uniform vec3 deep_color : source_color = vec3(0.04, 0.38, 0.62);
+uniform vec3 shallow_color : source_color = vec3(0.10, 0.62, 0.74);
+uniform vec3 horizon_color : source_color = vec3(0.66, 0.82, 0.95);
+uniform vec3 zenith_color : source_color = vec3(0.32, 0.58, 0.92);
 uniform vec3 sun_color : source_color = vec3(1.0, 0.96, 0.85);
+uniform vec3 sun_dir = vec3(0.372, 0.669, 0.643); // towards the sun, matches the scene light
 
 varying vec3 v_world;
 
@@ -11,12 +15,28 @@ void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+vec2 wave_slope(vec2 p, float t) {
+	vec2 g = vec2(0.0);
+	g += vec2(0.55, 0.30) * cos(dot(p, vec2(0.55, 0.30)) * 2.0 + t * 1.3) * 0.060;
+	g += vec2(-0.35, 0.60) * cos(dot(p, vec2(-0.35, 0.60)) * 3.1 - t * 1.1) * 0.045;
+	g += vec2(0.80, -0.55) * cos(dot(p, vec2(0.80, -0.55)) * 5.3 + t * 1.9) * 0.028;
+	g += vec2(-0.20, -0.95) * cos(dot(p, vec2(-0.20, -0.95)) * 9.0 - t * 2.3) * 0.016;
+	return g;
+}
+
 void fragment() {
-	float fres = pow(1.0 - clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0), 3.0);
-	vec3 col = mix(deep_color, sky_color, clamp(fres * 0.9 + 0.08, 0.0, 1.0));
-	float w = sin(v_world.x * 1.7 + TIME * 1.4) * sin(v_world.z * 1.3 - TIME * 1.1) + sin((v_world.x * 0.7 - v_world.z * 1.1) * 1.3 + TIME * 0.8) * sin(v_world.x * 0.37 + v_world.z * 0.53 + TIME * 0.5);
-	float glint = pow(clamp(w * 0.5 + 0.5, 0.0, 1.0), 40.0) * (0.15 + fres);
-	col += sun_color * glint * 0.45;
+	vec2 p = v_world.xz;
+	float dist = length(v_world - CAMERA_POSITION_WORLD);
+	vec2 s = wave_slope(p, TIME) * (1.0 / (1.0 + dist * 0.012)); // ripples calm down with distance (no shimmer far away)
+	vec3 n = normalize(vec3(-s.x * 3.0, 1.0, -s.y * 3.0));
+	vec3 v = normalize(CAMERA_POSITION_WORLD - v_world);
+	float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.0);
+	vec3 r = reflect(-v, n);
+	vec3 sky = mix(horizon_color, zenith_color, clamp(r.y * 1.6, 0.0, 1.0));
+	vec3 body = mix(shallow_color, deep_color, clamp(dist * 0.02, 0.0, 1.0));
+	vec3 col = mix(body, sky, clamp(fres * 0.95 + 0.06, 0.0, 1.0));
+	float spec = pow(clamp(dot(r, normalize(sun_dir)), 0.0, 1.0), 220.0);
+	col += sun_color * spec * 1.4;
 	ALBEDO = col;
-	ALPHA = clamp(0.62 + fres * 0.3 + glint * 0.2, 0.0, 0.92);
+	ALPHA = clamp(0.70 + fres * 0.25 + spec * 0.3, 0.0, 0.94);
 }

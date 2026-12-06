@@ -24,17 +24,32 @@ var _ghost: MeshInstance3D
 
 func _ready() -> void:
 	_ghost = MeshInstance3D.new()
-	var box: BoxMesh = BoxMesh.new()
-	box.size = Vector3.ONE * 1.02
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = Color(1, 1, 1, 0.35)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	box.material = mat
-	_ghost.mesh = box
+	_ghost.mesh = _frame_mesh()
+	_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ghost.visible = false
 	_ghost.top_level = true
 	add_child(_ghost)
+
+## Thin white frame around the targeted block: 12 edge bars in one mesh (no filled cube hiding the player behind it).
+static func _frame_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	var bar: BoxMesh = BoxMesh.new()
+	var half: float = 0.51
+	var w: float = 0.03
+	for axis: int in 3:
+		var size: Vector3 = Vector3(w, w, w)
+		size[axis] = 1.02 + w
+		bar.size = size
+		for i: int in 4:
+			var o: Vector3 = Vector3.ZERO
+			o[(axis + 1) % 3] = half if i % 2 == 0 else -half
+			o[(axis + 2) % 3] = half if i < 2 else -half
+			st.append_from(bar, 0, Transform3D(Basis.IDENTITY, o))
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = Color(1, 1, 1)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	st.set_material(mat)
+	return st.commit()
 
 ## Voxel ray walk (Amanatides and Woo). Returns {hit, cell, normal} for the first solid block within reach.
 static func cast(origin: Vector3, dir: Vector3, reach: float) -> Dictionary:
