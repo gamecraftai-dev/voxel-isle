@@ -16,7 +16,7 @@ var _center: Vector2i = Vector2i(1 << 30, 1 << 30)
 func _ready() -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://assets/shaders/smooth_tree.gdshader") as Shader
-	_meshes = [_build_pine(), _build_round()]
+	_meshes = [_build_pine(), _build_round(), _build_rock()]
 
 func _process(_delta: float) -> void:
 	if focus == null:
@@ -38,11 +38,12 @@ func _process(_delta: float) -> void:
 				_groups[Vector2i(gx, gz)] = _build_group(gx, gz)
 
 func _build_group(gx: int, gz: int) -> Array:
-	var xf: Array[Array] = [[], []]
+	var xf: Array[Array] = [[], [], []]
 	for cx: int in range(gx * GROUP_CELLS, (gx + 1) * GROUP_CELLS):
 		for cz: int in range(gz * GROUP_CELLS, (gz + 1) * GROUP_CELLS):
 			var t: Dictionary = TerrainGen.tree_in_cell(cx, cz)
 			if t.is_empty():
+				_add_rock(xf[2], cx, cz)
 				continue
 			var px: float = float(t["x"]) + 0.5
 			var pz: float = float(t["z"]) + 0.5
@@ -53,7 +54,7 @@ func _build_group(gx: int, gz: int) -> Array:
 			var basis: Basis = Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc * (0.9 + float((hsh >> 4) % 20) / 100.0), sc))
 			xf[kind].append(Transform3D(basis, Vector3(px, TerrainGen.height_f(px, pz) - 0.15, pz)))
 	var out: Array[MultiMeshInstance3D] = []
-	for kind: int in range(2):
+	for kind: int in range(3):
 		var list: Array = xf[kind]
 		if list.is_empty():
 			continue
@@ -70,6 +71,23 @@ func _build_group(gx: int, gz: int) -> Array:
 		out.append(mi)
 		tree_count += list.size()
 	return out
+
+## Scatter a rock in this cell: small stones on flat land, big outcrops on steep ground and mountains.
+static func _add_rock(list: Array, cx: int, cz: int) -> void:
+	var hsh: int = TerrainGen.mix3(cx, cz, 4242)
+	var px: float = float(cx * TerrainGen.TREE_CELL) + float(hsh % 70) / 10.0
+	var pz: float = float(cz * TerrainGen.TREE_CELL) + float((hsh >> 7) % 70) / 10.0
+	var h: float = TerrainGen.height_f(px, pz)
+	if h < 1.5:
+		return
+	var slope: float = absf(TerrainGen.height_f(px + 2.0, pz) - h) + absf(TerrainGen.height_f(px, pz + 2.0) - h)
+	var chance: int = 6 + int(clampf(slope * 10.0, 0.0, 40.0)) + (14 if h > 60.0 else 0)
+	if (hsh >> 14) % 100 >= chance:
+		return
+	var big: bool = slope > 1.2 or (hsh >> 20) % 12 == 0
+	var sc: float = (2.2 + float((hsh >> 22) % 40) / 10.0) if big else (0.35 + float((hsh >> 22) % 60) / 40.0)
+	var basis: Basis = Basis(Vector3.UP, float(hsh % 628) / 100.0).scaled(Vector3(sc * 1.2, sc * (0.7 + float((hsh >> 9) % 40) / 100.0), sc))
+	list.append(Transform3D(basis, Vector3(px, h - sc * 0.25, pz)))
 
 # --- mesh building -------------------------------------------------------------------------
 
@@ -188,4 +206,37 @@ static func _build_round() -> ArrayMesh:
 		_blob(st, tip + Vector3(0, 0.5, 0), Vector3(1.15, 0.85, 1.15), green * (0.9 + 0.1 * float(k % 3)))
 		_blob(st, tw + Vector3(0, 0.3, 0), Vector3(0.8, 0.6, 0.8), green * 1.1)
 	_blob(st, fork + Vector3(0, 2.1, 0), Vector3(1.3, 0.9, 1.3), green)
+	return _finish(st)
+
+## Faceted boulder: a jittered low sphere in grey tones (about 48 triangles).
+static func _build_rock() -> ArrayMesh:
+	var st: TreeBuf = _new_state()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 9
+	var seg: int = 6
+	var rows: int = 4
+	var grid: Array = []
+	for r: int in range(rows + 1):
+		var row: Array = []
+		var v: float = PI * float(r) / float(rows)
+		for i: int in range(seg):
+			var a: float = TAU * float(i) / float(seg)
+			var j: float = 0.78 + rng.randf() * 0.4
+			if r == 0 or r == rows:
+				j = 1.0
+			row.append(Vector3(sin(v) * cos(a), cos(v) * 0.8, sin(v) * sin(a)) * j)
+		grid.append(row)
+	var base: Color = Color(0.42, 0.40, 0.37)
+	for r: int in range(rows):
+		for i: int in range(seg):
+			var i1: int = (i + 1) % seg
+			var p00: Vector3 = grid[r][i]
+			var p10: Vector3 = grid[r][i1]
+			var p01: Vector3 = grid[r + 1][i]
+			var p11: Vector3 = grid[r + 1][i1]
+			var c: Color = base * (0.8 + rng.randf() * 0.4)
+			if r > 0:
+				_tri(st, p00, p10, p01, c, 0.0)
+			if r < rows - 1:
+				_tri(st, p10, p11, p01, c * 1.05, 0.0)
 	return _finish(st)
