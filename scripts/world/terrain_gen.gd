@@ -78,6 +78,16 @@ static func volcano_t(x: float, z: float) -> float:
 		best = minf(best, Vector2(x - v.x, z - v.z).length() / VOLCANO_R)
 	return best
 
+## Biome weights at a world column: x is desert, y is frozen, the rest is green (CR-10 draft: about 1/4 desert, 1/4 ice, 1/2 forest).
+static func biome_w(x: float, z: float) -> Vector2:
+	var r: float = Vector2(x, z).length()
+	var a: float = atan2(z, x) + 0.35 * sin(r / 900.0) + 0.2 * sin(x / 1300.0 + z / 700.0)
+	var fade: float = smoothstep(1200.0, 2200.0, r)
+	var d: float = smoothstep(0.0, 1.0, clampf((PI * 0.25 - absf(a - PI * 0.25)) / 0.2, 0.0, 1.0))
+	var ang_i: float = absf(wrapf(a + PI * 0.75, -PI, PI))
+	var i: float = smoothstep(0.0, 1.0, clampf((PI * 0.25 - ang_i) / 0.2, 0.0, 1.0))
+	return Vector2(d, i) * fade
+
 ## True when a world column lies inside a cleared area (villages and volcano ash).
 static func in_clear_zone(x: float, z: float) -> bool:
 	if volcano_t(x, z) < 0.8:

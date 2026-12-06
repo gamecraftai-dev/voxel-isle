@@ -17,3 +17,6 @@ Status values: OWNER-APPROVED (date, how) or PENDING (awaiting the owner). Only 
 | CR-11 | 6, 7 (new) | Eggs, taming and breeding of dinosaurs and dragons; 3 dragon types (Black in volcano region, Blue Ice in ice regions, Golden rare and special); realistic dinosaurs (flying, marine, land) from CC0 mint.gg and Quaternius assets; fast travel and mounts for the large map; hallucination and fear visuals | Owner direction relayed by the PM agent 2026-12-06 14:13 to 14:30 | OWNER-REQUESTED, not built yet. Must be tied to the story plan; each new asset needs an ASSETS.md entry first. Final approval pending |
 
 Nothing else differs from the GDD as of this entry (CR-10 and CR-11 on branch smooth-terrain only). Any new deviation is added here BEFORE the code is merged.
+
+### CR-10 addendum (owner-requested, not approved): biomes
+Map split about 1/4 desert, 1/4 frozen, rest green. Each biome has volcanoes, valleys and a few swamps, and its own native creatures. Implemented so far: TerrainGen.biome_w() and terrain shader colours (placeholder). Swamps, native creatures and biome trees are not built.
