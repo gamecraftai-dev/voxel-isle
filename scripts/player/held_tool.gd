@@ -6,9 +6,12 @@ const SCENE: String = "res://assets/models/tools/axe01.gltf"
 const REST_DEG: float = -35.0
 const SWING_DEG: float = -105.0
 const SWING_HZ: float = 3.0
+## Rotation of the tool model in the hand bone's frame (hand bone Y runs along the arm toward the fingers).
+const GRIP_DEG: Vector3 = Vector3(180.0, 0.0, 0.0)
 
 var swinging: bool = false
 var _t: float = 0.0
+var _on_hand: bool = false
 
 ## Creates the held tool on the player model's right hand. Returns null if the model is missing.
 static func attach(model: Node3D) -> HeldTool:
@@ -17,15 +20,23 @@ static func attach(model: Node3D) -> HeldTool:
 		push_warning("HeldTool.attach: missing %s" % SCENE)
 		return null
 	var h: HeldTool = HeldTool.new()
-	h.position = Vector3(0.4, 0.72, -0.12)
-	h.rotation_degrees.x = REST_DEG
+	var hand: Node3D = model.find_child("HandR", true, false) as Node3D
+	var on_hand: bool = hand != null
+	h.position = Vector3.ZERO if on_hand else Vector3(0.4, 0.72, -0.12)
+	h._on_hand = on_hand
+	h.rotation_degrees.x = 0.0 if on_hand else REST_DEG
 	var mesh: Node3D = ps.instantiate() as Node3D
 	mesh.scale = Vector3.ONE * 1.5
+	if on_hand:
+		mesh.rotation_degrees = GRIP_DEG
+		mesh.scale = Vector3.ONE * 2.0
 	h.add_child(mesh)
-	model.add_child(h)
+	(hand if on_hand else model).add_child(h)
 	return h
 
 func _process(delta: float) -> void:
+	if _on_hand:
+		return # on the rig the arm animation does the swing (the player plays Sword_Attack)
 	if swinging:
 		_t += delta * SWING_HZ * TAU
 		rotation_degrees.x = lerpf(REST_DEG, SWING_DEG, 0.5 - 0.5 * cos(_t))

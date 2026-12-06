@@ -169,6 +169,8 @@ func _process(delta: float) -> void:
 	update_target(cam)
 	if held != null:
 		held.swinging = input.attack_held and has_target
+		if player is Player:
+			(player as Player).swinging = held.swinging
 	if input.attack_held and has_target:
 		var b: int = BlockEdits.get_block(target_cell.x, target_cell.y, target_cell.z)
 		break_progress += delta / maxf(break_time(b), 0.05)

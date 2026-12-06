@@ -53,6 +53,11 @@ var _water: WaterZone
 var _shape: CapsuleShape3D
 var _collider: CollisionShape3D
 var _model: Node3D
+var _anim: AnimationPlayer
+var _rigged: bool = false
+var _dead: bool = false
+## True while the held tool is swinging; set by the block interaction (GDD 4.4 arm animation).
+var swinging: bool = false
 
 func _ready() -> void:
 	_shape = CapsuleShape3D.new()
@@ -62,7 +67,13 @@ func _ready() -> void:
 	_collider.shape = _shape
 	_collider.position.y = STAND_HEIGHT * 0.5
 	add_child(_collider)
-	_model = HumanoidModel.build()
+	_model = RiggedHumanoid.build()
+	if _model != null:
+		_rigged = true
+		_anim = RiggedHumanoid.animation_player(_model)
+		_anim.playback_default_blend_time = 0.15 # GDD 4.4
+	else:
+		_model = HumanoidModel.build() # placeholder when the animation library is missing
 	add_child(_model)
 	floor_snap_length = 0.3
 	floor_max_angle = deg_to_rad(50.0)
@@ -274,4 +285,39 @@ func _update_model(delta: float) -> void:
 	if flat.length() > 0.2:
 		var target_yaw: float = atan2(-flat.x, -flat.z)
 		_model.rotation.y = lerp_angle(_model.rotation.y, target_yaw, clampf(12.0 * delta, 0.0, 1.0))
-	_model.scale.y = body_height() / STAND_HEIGHT
+	if _rigged:
+		_play_state_animation(flat.length())
+	else:
+		_model.scale.y = body_height() / STAND_HEIGHT
+
+## Plays the Death animation once and freezes the state machine (GDD 4.4).
+func play_death() -> void:
+	_dead = true
+	if _anim != null and _anim.has_animation("Death01"):
+		_anim.play("Death01")
+
+## Clears the dead state after a respawn.
+func revive() -> void:
+	_dead = false
+
+## Name of the animation for the current movement state (GDD 4.4).
+func animation_for(flat_speed: float) -> String:
+	if mode == Mode.SWIM_SURFACE or mode == Mode.SWIM_DIVE:
+		return "Swim_Fwd" if flat_speed > 0.2 else "Swim_Idle"
+	if not is_on_floor() and mode == Mode.GROUND and velocity.y != 0.0:
+		return "Jump"
+	if swinging and flat_speed < 0.2 and not is_crouching:
+		return "Sword_Attack"
+	if is_crouching:
+		return "Crouch_Fwd" if flat_speed > 0.2 else "Crouch_Idle"
+	if flat_speed > 0.2:
+		return "Sprint" if is_sprinting else "Walk"
+	return "Idle"
+
+func _play_state_animation(flat_speed: float) -> void:
+	if _dead or _anim == null:
+		return
+	var n: String = animation_for(flat_speed)
+	if _anim.current_animation != n and _anim.has_animation(n):
+		_anim.play(n)
+		_anim.speed_scale = 1.0

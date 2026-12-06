@@ -1,0 +1,72 @@
+class_name RiggedHumanoid
+extends RefCounted
+## Blocky humanoid on the Universal Animation Library skeleton (Quaternius, CC0). Box parts are glued to bones, so the
+## library's animations drive them. The library's smooth mannequin mesh is hidden (GDD 4.1 wants a blocky character).
+
+const GLB: String = "res://assets/animations/ual_standard.glb"
+const SKIN: Color = Color(0.87, 0.68, 0.52)
+const SHIRT: Color = Color(0.2, 0.45, 0.8)
+const PANTS: Color = Color(0.25, 0.25, 0.3)
+## bone, size (x, length along the bone, z), offset along the bone, colour
+const PARTS: Array = [
+	["DEF-hips", Vector3(0.36, 0.2, 0.22), 0.0, SHIRT], ["DEF-spine.001", Vector3(0.38, 0.17, 0.23), 0.07, SHIRT],
+	["DEF-spine.002", Vector3(0.4, 0.17, 0.24), 0.07, SHIRT], ["DEF-spine.003", Vector3(0.44, 0.2, 0.25), 0.07, SHIRT],
+	["DEF-head", Vector3(0.34, 0.36, 0.34), 0.11, SKIN],
+	["DEF-upper_arm.L", Vector3(0.14, 0.28, 0.14), 0.14, SKIN], ["DEF-forearm.L", Vector3(0.13, 0.27, 0.13), 0.135, SKIN],
+	["DEF-hand.L", Vector3(0.11, 0.14, 0.13), 0.07, SKIN],
+	["DEF-upper_arm.R", Vector3(0.14, 0.28, 0.14), 0.14, SKIN], ["DEF-forearm.R", Vector3(0.13, 0.27, 0.13), 0.135, SKIN],
+	["DEF-hand.R", Vector3(0.11, 0.14, 0.13), 0.07, SKIN],
+	["DEF-thigh.L", Vector3(0.17, 0.4, 0.18), 0.2, PANTS], ["DEF-shin.L", Vector3(0.15, 0.43, 0.16), 0.215, PANTS],
+	["DEF-foot.L", Vector3(0.14, 0.17, 0.08), 0.08, PANTS],
+	["DEF-thigh.R", Vector3(0.17, 0.4, 0.18), 0.2, PANTS], ["DEF-shin.R", Vector3(0.15, 0.43, 0.16), 0.215, PANTS],
+	["DEF-foot.R", Vector3(0.14, 0.17, 0.08), 0.08, PANTS],
+]
+
+## Returns the "Model" node (origin at the feet, faces -Z) or null when the library is missing.
+static func build() -> Node3D:
+	var ps: PackedScene = load(GLB) as PackedScene
+	if ps == null:
+		push_warning("RiggedHumanoid.build: missing %s" % GLB)
+		return null
+	var model: Node3D = Node3D.new()
+	model.name = "Model"
+	var rig: Node3D = ps.instantiate() as Node3D
+	rig.name = "Rig"
+	rig.rotation.y = PI # the library faces +Z, the game's forward is -Z
+	model.add_child(rig)
+	var skel: Skeleton3D = rig.find_child("Skeleton3D", true, false) as Skeleton3D
+	if skel == null:
+		return null
+	for mi: Node in skel.get_children():
+		if mi is MeshInstance3D:
+			(mi as MeshInstance3D).visible = false
+	for p: Array in PARTS:
+		_attach(skel, p[0] as String, p[1] as Vector3, p[2] as float, p[3] as Color)
+	var hand: BoneAttachment3D = BoneAttachment3D.new()
+	hand.name = "HandR"
+	hand.bone_name = "DEF-hand.R"
+	skel.add_child(hand)
+	return model
+
+## Returns the model's AnimationPlayer, or null.
+static func animation_player(model: Node3D) -> AnimationPlayer:
+	return model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+
+static func _attach(skel: Skeleton3D, bone: String, size: Vector3, offset: float, color: Color) -> void:
+	if skel.find_bone(bone) < 0:
+		push_warning("RiggedHumanoid: bone %s not found" % bone)
+		return
+	var att: BoneAttachment3D = BoneAttachment3D.new()
+	att.bone_name = bone
+	skel.add_child(att)
+	var m: MeshInstance3D = MeshInstance3D.new()
+	var box: BoxMesh = BoxMesh.new()
+	box.size = size
+	m.mesh = box
+	m.position = Vector3(0, offset, 0)
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	att.add_child(m)

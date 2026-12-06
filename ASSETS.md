@@ -40,10 +40,16 @@ Build-only tools, not shipped in the APK: Temurin JDK 17 (GPLv2 + Classpath Exce
 Owner reviews this file once before each public release and confirms every license is still valid.
 
 ## Update log
+- 2026-12-06: added ual_standard.glb (CC0 animation library) for the player rig.
 - 2026-12-05, Module 1: file created. Engine entries added. No game assets.
 - 2026-12-06, Module 4: atlas, axe and hammer models, terrain shader added. Corrected 2026-12-06: the Game assets section still said "None yet"; it now lists the shipped assets and sizes.
 
 # Module 4 additions (2026-12-06)
+
+## ual_standard.glb (Universal Animation Library Standard, animations, category: character animation)
+- Author: Quaternius. License: CC0. Source: https://opengameart.org/content/universal-animation-library (also https://quaternius.com/packs/universalanimationlibrary.html). Downloaded 2026-12-05, file AnimationLibrary_Godot_Standard.glb, 6,671,104 bytes.
+- Use: 46 animations on a 53-bone humanoid rig. Only the animation data is used; the library's smooth mannequin mesh is hidden and blocky box parts are attached to the bones (scripts/player/rigged_humanoid.gd). Added in M5, Linux-checked only.
+- Size note: adds 6.6 MB to the project, not yet measured in the APK.
 
 ## rock_boulder_dry (Poly Haven texture, diffuse 1k JPG, category: stone)
 - Source: https://polyhaven.com/a/rock_boulder_dry  (file: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_boulder_dry/rock_boulder_dry_diff_1k.jpg)

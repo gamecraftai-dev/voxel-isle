@@ -57,6 +57,7 @@ func _notification(what: int) -> void:
 		BlockEdits.save_all()
 
 func _on_died(cause: String) -> void:
+	player.play_death()
 	player.set_physics_process(false)
 	death_screen.show_death(cause)
 
@@ -66,6 +67,7 @@ func _on_respawn() -> void:
 	player.global_position = TerrainGen.find_spawn()
 	player.velocity = Vector3.ZERO
 	player.stamina = Player.MAX_STAMINA
+	player.revive()
 	player.set_physics_process(true)
 	death_screen.hide_death()
 
