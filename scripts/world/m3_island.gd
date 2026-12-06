@@ -107,13 +107,8 @@ func _on_respawn() -> void:
 
 func _build_environment() -> void:
 	var env: Environment = Environment.new()
-	var sky_mat: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.16, 0.42, 0.85)
-	sky_mat.sky_horizon_color = Color(0.62, 0.80, 0.95)
-	sky_mat.ground_horizon_color = Color(0.62, 0.80, 0.95)
-	sky_mat.ground_bottom_color = Color(0.35, 0.5, 0.65)
-	sky_mat.sun_angle_max = 6.0
-	sky_mat.sun_curve = 0.05
+	var sky_mat: ShaderMaterial = ShaderMaterial.new()
+	sky_mat.shader = load("res://assets/shaders/sky.gdshader") as Shader
 	var sky: Sky = Sky.new()
 	sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY
@@ -124,6 +119,7 @@ func _build_environment() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.62, 0.80, 0.95)
 	env.fog_density = 0.0012
+	env.fog_sky_affect = 0.0 # keep the sky shader (clouds, sun) visible through the fog
 	var fx: UnderwaterFx = UnderwaterFx.new()
 	fx.env = env
 	add_child(fx)
