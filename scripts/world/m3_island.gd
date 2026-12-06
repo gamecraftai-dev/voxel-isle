@@ -119,6 +119,10 @@ func _build_environment() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.62, 0.80, 0.95)
 	env.fog_density = 0.0012
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC # cheap grade, glow stays off
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.06
 	env.fog_sky_affect = 0.0 # keep the sky shader (clouds, sun) visible through the fog
 	var fx: UnderwaterFx = UnderwaterFx.new()
 	fx.env = env

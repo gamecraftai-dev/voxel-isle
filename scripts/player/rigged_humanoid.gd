@@ -14,9 +14,7 @@ const MOUTH: Color = Color(0.42, 0.16, 0.15)
 const LIP: Color = Color(0.68, 0.30, 0.28)
 const WHITE: Color = Color(0.95, 0.95, 0.95)
 const IRIS: Color = Color(0.30, 0.18, 0.08)
-const LOGO_BG: Color = Color(0.06, 0.08, 0.14)
-## Chest emblem (placeholder "GC" mark for the GameCraft AI channel; swap in the real logo when the owner supplies it).
-const LOGO_ROWS: Array = ["#######################", "#.....................#", "#..###..........###...#", "#.#............#......#", "#.#..##........#......#", "#.#....#.......#......#", "#..###..........###...#", "#.....................#", "#######################"]
+## Chest emblem: the GameCraft AI channel logo supplied by the owner (assets/textures/channel_logo.png).
 const CHEST_Z: float = 0.128 ## front of the chest box in the spine bone frame
 const SHOE: Color = Color(0.32, 0.2, 0.1)
 ## bone, size (x, length along the bone, z), offset along the bone, colour
@@ -99,16 +97,12 @@ static func _attach(skel: Skeleton3D, bone: String, size: Vector3, offset: Varia
 static func _add_logo(skel: Skeleton3D) -> void:
 	if skel.find_bone("DEF-spine.003") < 0:
 		return
-	var img: Image = Image.create(LOGO_ROWS[0].length(), LOGO_ROWS.size(), false, Image.FORMAT_RGBA8)
-	for y: int in LOGO_ROWS.size():
-		for x: int in (LOGO_ROWS[y] as String).length():
-			img.set_pixel(x, y, Color(0.95, 0.8, 0.25) if (LOGO_ROWS[y] as String)[x] == "#" else LOGO_BG)
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_texture = ImageTexture.create_from_image(img)
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.albedo_texture = load("res://assets/textures/channel_logo.png") as Texture2D
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(0.19, 0.19 * LOGO_ROWS.size() / LOGO_ROWS[0].length())
+	quad.size = Vector2(0.21, 0.21)
 	var m: MeshInstance3D = MeshInstance3D.new()
 	m.mesh = quad
 	m.material_override = mat

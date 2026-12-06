@@ -18,6 +18,7 @@ static func build(cx: int, cz: int, with_collision: bool) -> Dictionary:
 	var out: Dictionary = {
 		"verts": PackedVector3Array(), "normals": PackedVector3Array(), "colors": PackedColorArray(),
 		"indices": PackedInt32Array(), "faces": PackedVector3Array(), "quads": 0, "area": 0.0, "uvs": PackedVector2Array(),
+		"_hs": hs,
 	}
 	var tops: PackedInt32Array = PackedInt32Array()
 	tops.resize(SIZE * SIZE)
@@ -114,9 +115,11 @@ static func _quad(out: Dictionary, o: Vector3, a: Vector3, b: Vector3, n: Vector
 	var normals: PackedVector3Array = out["normals"]
 	var colors: PackedColorArray = out["colors"]
 	var idx: PackedInt32Array = out["indices"]
+	var vs: Array[Vector3] = [p0, p1, p2, p3]
 	for i: int in 4:
 		normals.append(n)
-		colors.append(c)
+		var shade: float = _ao(out, vs[i], o, n)
+		colors.append(Color(c.r * shade, c.g * shade, c.b * shade, c.a))
 	idx.append(base_index)
 	idx.append(base_index + 1)
 	idx.append(base_index + 2)
@@ -133,3 +136,21 @@ static func _quad(out: Dictionary, o: Vector3, a: Vector3, b: Vector3, n: Vector
 		faces.append(p3)
 	out["quads"] = (out["quads"] as int) + 1
 	out["area"] = (out["area"] as float) + a.cross(b).length()
+
+## Vertex ambient occlusion (CR-09 quality pass): 1.0 = open, lower = tucked into a corner. Costs no draw calls.
+static func _ao(out: Dictionary, p: Vector3, o: Vector3, n: Vector3) -> float:
+	if not out.has("_hs"):
+		return 1.0
+	var hs: PackedInt32Array = out["_hs"]
+	if n.y > 0.5:
+		var top_h: int = int(o.y) - 1
+		var vx: int = int(p.x)
+		var vz: int = int(p.z)
+		var higher: int = 0
+		for cell: Vector2i in [Vector2i(vx - 1, vz - 1), Vector2i(vx, vz - 1), Vector2i(vx - 1, vz), Vector2i(vx, vz)]:
+			if cell.x < -1 or cell.y < -1 or cell.x > SIZE or cell.y > SIZE:
+				continue
+			if hs[(cell.x + 1) * PAD + cell.y + 1] > top_h:
+				higher += 1
+		return 1.0 - 0.13 * float(higher)
+	return 0.80 if p.y <= o.y + 0.01 else 1.0

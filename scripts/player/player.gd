@@ -44,6 +44,8 @@ var is_sprinting: bool = false
 var head_underwater: bool = false
 var stamina_regen_blocked: bool = false ## set by the survival layer when Fear is 80 or more (GDD 9.4)
 
+const COYOTE_TIME: float = 0.1 # seconds after leaving a ledge when a jump still works
+var _coyote: float = 0.0
 var _prev_jump: bool = false
 var _stamina_delay: float = 0.0
 var _was_on_floor: bool = true
@@ -205,6 +207,7 @@ func _speed_target() -> float:
 	return s * injury_speed_mult
 
 func _ground_move(delta: float, jump_edge: bool) -> void:
+	_coyote = COYOTE_TIME if is_on_floor() else maxf(_coyote - delta, 0.0)
 	if not is_on_floor():
 		velocity.y = maxf(velocity.y - GRAVITY * delta, -TERMINAL_VELOCITY)
 	var dir: Vector3 = _world_move_dir()
@@ -212,8 +215,9 @@ func _ground_move(delta: float, jump_edge: bool) -> void:
 	var accel: float = ACCEL_GROUND if is_on_floor() else ACCEL_AIR
 	velocity.x = move_toward(velocity.x, target.x, accel * delta)
 	velocity.z = move_toward(velocity.z, target.z, accel * delta)
-	if jump_edge and is_on_floor() and not is_crouching:
+	if jump_edge and (is_on_floor() or (_coyote > 0.0 and velocity.y <= 0.0)) and not is_crouching:
 		velocity.y = JUMP_VELOCITY
+		_coyote = 0.0
 	_auto_step(dir)
 	move_and_slide()
 	_track_landing()
