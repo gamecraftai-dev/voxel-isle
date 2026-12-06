@@ -6,6 +6,7 @@ extends RefCounted
 enum Block { AIR, GRASS, DIRT, STONE, SAND, GRAVEL, SNOW, CLAY, LOG, LEAVES, PLANK, STONE_BRICK, GLASS, SANDSTONE }
 
 const SEED: int = 20261205
+const TREE_CELL: int = 7
 const ISLAND_RADIUS: float = 1536.0
 const MIN_HEIGHT: int = -60
 const MAX_HEIGHT: int = 280
@@ -32,6 +33,8 @@ static var _warp: FastNoiseLite
 static var _detail: FastNoiseLite
 static var _ridge: FastNoiseLite
 static var _ready_flag: bool = false
+static var _tree_cache: Dictionary = {}
+static var _tree_mutex: Mutex = Mutex.new()
 
 ## Builds the noise objects. Call once on the main thread before any worker uses the terrain.
 static func setup() -> void:
@@ -88,11 +91,52 @@ static func block_for_depth(top: int, depth: int) -> int:
 		return Block.SAND
 	return Block.STONE
 
-## Block type at a world position (AIR above the surface). No edits yet.
+## Tree planted in a 7 x 7 cell: {"x", "z", "ground", "top"} (top = highest log y) or an empty dictionary (GDD 11.2).
+## About one cell in four holds a tree, on grass between height 3 and 140. Cached; safe from worker threads.
+static func tree_in_cell(cx: int, cz: int) -> Dictionary:
+	var key: Vector2i = Vector2i(cx, cz)
+	_tree_mutex.lock()
+	var cached: Variant = _tree_cache.get(key)
+	_tree_mutex.unlock()
+	if cached != null:
+		return cached as Dictionary
+	var hsh: int = ((cx * 73856093) ^ (cz * 19349663) ^ (SEED * 83492791)) & 0x7fffffff
+	var tree: Dictionary = {}
+	if hsh % 100 < 26:
+		var tx: int = cx * TREE_CELL + 2 + (hsh >> 8) % 3
+		var tz: int = cz * TREE_CELL + 2 + (hsh >> 12) % 3
+		var g: int = height_at(tx, tz)
+		if g >= 3 and g <= 140 and surface_block(g) == Block.GRASS:
+			tree = {"x": tx, "z": tz, "ground": g, "top": g + 4 + (hsh >> 16) % 3}
+	_tree_mutex.lock()
+	_tree_cache[key] = tree
+	_tree_mutex.unlock()
+	return tree
+
+## LOG, LEAVES or AIR from a tree at a world cell above the ground. Trunk 4 to 6 logs, crown of leaves around the top.
+static func tree_block(x: int, y: int, z: int) -> int:
+	for cx: int in range(floori((x - 2) / float(TREE_CELL)), floori((x + 2) / float(TREE_CELL)) + 1):
+		for cz: int in range(floori((z - 2) / float(TREE_CELL)), floori((z + 2) / float(TREE_CELL)) + 1):
+			var t: Dictionary = tree_in_cell(cx, cz)
+			if t.is_empty():
+				continue
+			var dx: int = x - (t["x"] as int)
+			var dz: int = z - (t["z"] as int)
+			var top: int = t["top"] as int
+			if dx == 0 and dz == 0 and y > (t["ground"] as int) and y <= top:
+				return Block.LOG
+			if y == top - 1 or y == top:
+				if absi(dx) <= 2 and absi(dz) <= 2 and not (absi(dx) == 2 and absi(dz) == 2):
+					return Block.LEAVES
+			elif y == top + 1 and absi(dx) + absi(dz) <= 1:
+				return Block.LEAVES
+	return Block.AIR
+
+## Block type at a world position (AIR above the surface, except trees). No edits yet.
 static func block_at(x: int, y: int, z: int) -> int:
 	var h: int = height_at(x, z)
 	if y > h:
-		return Block.AIR
+		return tree_block(x, y, z) if y <= h + 24 else Block.AIR
 	return block_for_depth(surface_block(h), h - y)
 
 ## Finds a beach spawn on the western shore: first dry column walking inland from the sea.

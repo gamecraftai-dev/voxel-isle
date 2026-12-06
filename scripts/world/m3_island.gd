@@ -42,6 +42,7 @@ func _ready() -> void:
 	interaction.held = HeldTool.attach(player.get_node("Model") as Node3D)
 	add_child(interaction)
 	input_state.interact_pressed.connect(interaction.on_interact)
+	interaction.block_broken.connect(_on_block_broken)
 	var bar: HotbarUI = HotbarUI.new()
 	layer.add_child(bar)
 	bar.bind(interaction.hotbar, interaction)
@@ -66,6 +67,12 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if persist_edits and (what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST):
 		BlockEdits.save_all()
+
+## Crafting items from broken blocks (design decision D-11): log -> wood, leaves -> fiber (every second leaf), stone, clay.
+func _on_block_broken(block: int, cell: Vector3i) -> void:
+	var drop: StringName = ItemDB.drop_for_block(block, cell)
+	if drop != &"":
+		inventory.add(drop, 1)
 
 func _on_died(cause: String) -> void:
 	var dropped: Array[Dictionary] = LostPack.take_half(interaction.hotbar, inventory)

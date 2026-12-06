@@ -31,6 +31,8 @@ static func build(cx: int, cz: int, snap: Dictionary, with_collision: bool) -> D
 					low = mini(low, TerrainGen.height_at(ox + x + d.x, oz + z + d.z) + 1)
 			for y: int in range(low, h + 1):
 				cells[Vector3i(ox + x, y, oz + z)] = true
+	for tc: Vector3i in TreeMesher.cells_in_chunk(cx, cz):
+		cells[tc] = true
 	for p: Vector3i in snap.keys():
 		for dx: int in range(-1, 2):
 			for dy: int in range(-1, 2):

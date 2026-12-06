@@ -56,3 +56,16 @@ static func name_key(id: StringName) -> String:
 ## Use effects of a consumable, empty when the item cannot be used.
 static func use_of(id: StringName) -> Dictionary:
 	return (ITEMS[id] as Dictionary).get("use", {}) as Dictionary
+
+## Crafting item given when a block is broken (design decision D-11), or &"" for none.
+static func drop_for_block(block: int, cell: Vector3i) -> StringName:
+	match block:
+		TerrainGen.Block.LOG:
+			return &"wood"
+		TerrainGen.Block.LEAVES:
+			return &"fiber" if ((cell.x * 73856093) ^ (cell.y * 19349663) ^ (cell.z * 83492791)) & 1 == 0 else &""
+		TerrainGen.Block.STONE:
+			return &"stone"
+		TerrainGen.Block.CLAY:
+			return &"clay"
+	return &""

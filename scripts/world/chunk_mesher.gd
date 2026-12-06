@@ -39,6 +39,7 @@ static func build(cx: int, cz: int, with_collision: bool) -> Dictionary:
 			var h: int = hs[(x + 1) * PAD + z + 1]
 			var t: int = tops[x * SIZE + z]
 			_sides(out, hs, x, z, h, t, ox, oz, with_collision)
+	TreeMesher.add(out, cx, cz, with_collision)
 	return out
 
 static func _sides(out: Dictionary, hs: PackedInt32Array, x: int, z: int, h: int, t: int, ox: int, oz: int, coll: bool) -> void:

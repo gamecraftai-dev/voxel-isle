@@ -9,6 +9,8 @@ const MAX_COLLAPSE: int = 400
 ## Seconds to break each block by hand (index = TerrainGen.Block).
 const BREAK_SECONDS: Array[float] = [0.0, 0.6, 0.6, 2.0, 0.5, 0.5, 0.4, 0.7, 1.5, 0.3, 1.0, 2.0, 0.4, 1.0]
 
+signal block_broken(block: int, cell: Vector3i)
+
 var terrain: TerrainWorld
 var input: InputState
 var player: Node3D
@@ -81,6 +83,7 @@ func break_target() -> bool:
 	has_target = false
 	break_progress = 0.0
 	schedule_collapse(broken)
+	block_broken.emit(b, broken)
 	return true
 
 ## Finds placed blocks that lost their support next to a broken cell and removes them after 0.5 s (GDD 11.5).

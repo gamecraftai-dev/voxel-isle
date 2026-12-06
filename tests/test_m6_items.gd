@@ -107,5 +107,11 @@ func _initialize() -> void:
 	tiny.remove(&"torch", 1)
 	q2._process(0.1)
 	check("output delivered once there is room", q2.jobs.is_empty() and tiny.count_of(&"bandage") == 1)
+	check("log drops wood, stone drops stone, grass nothing", ItemDB.drop_for_block(TerrainGen.Block.LOG, Vector3i.ZERO) == &"wood" and ItemDB.drop_for_block(TerrainGen.Block.STONE, Vector3i.ZERO) == &"stone" and ItemDB.drop_for_block(TerrainGen.Block.GRASS, Vector3i.ZERO) == &"")
+	var fib: int = 0
+	for i5: int in 100:
+		if ItemDB.drop_for_block(TerrainGen.Block.LEAVES, Vector3i(i5, 5, 3)) == &"fiber":
+			fib += 1
+	check("leaves drop fiber about half the time (%d of 100)" % fib, fib > 30 and fib < 70)
 	print("M6 item tests fails=", fails)
 	quit(fails)
