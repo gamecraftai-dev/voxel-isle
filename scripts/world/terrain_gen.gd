@@ -9,11 +9,13 @@ const SEED: int = 20261205
 const TREE_CELL: int = 7
 const ISLAND_RADIUS: float = 7680.0 ## 5x width and length of the 1536 m island (owner VN 14:20)
 const MIN_HEIGHT: int = -60
-const MAX_HEIGHT: int = 280
+const MAX_HEIGHT: int = 720
 const SEA_LEVEL: float = 0.0
 const FREQ_MUL: float = 1.0
 const VOLCANOES: Array[Vector3] = [Vector3(420.0, 0.0, -520.0), Vector3(-380.0, 0.0, 600.0), Vector3(1500.0, 0.0, 900.0), Vector3(-1300.0, 0.0, -1500.0), Vector3(900.0, 0.0, -1900.0), Vector3(3600.0, 0.0, 2500.0), Vector3(-3800.0, 0.0, 1800.0), Vector3(2400.0, 0.0, -4000.0), Vector3(-2500.0, 0.0, -3600.0), Vector3(300.0, 0.0, 4800.0), Vector3(5200.0, 0.0, -800.0)] ## x, z, radius is VOLCANO_R
-const VOLCANO_R: float = 240.0
+const VOLCANO_R: float = 620.0
+const VOLCANO_H: float = 540.0 ## cone height in metres (owner VN 15:30: huge volcanoes)
+const ISLETS: Array[Vector3] = [Vector3(7643, 2364, 260), Vector3(4793, 6703, 180), Vector3(-1093, 8409, 320), Vector3(-5899, 5404, 220), Vector3(-8158, 1163, 150), Vector3(-7192, -4493, 300), Vector3(-3206, -7329, 200), Vector3(2337, -7902, 280), Vector3(6577, -5353, 170), Vector3(7866, -1457, 240)] ## x, z, radius: small islands about 1 km off the main coast
 const BLOCK_COLORS: Array[Color] = [
 	Color(0, 0, 0),
 	Color(0.30, 0.62, 0.28),
@@ -88,6 +90,13 @@ static func biome_w(x: float, z: float) -> Vector2:
 	var i: float = smoothstep(0.0, 1.0, clampf((PI * 0.25 - ang_i) / 0.2, 0.0, 1.0))
 	return Vector2(d, i) * fade
 
+## True when a world position is within margin metres of a small island.
+static func near_islet(x: float, z: float, margin: float) -> bool:
+	for isl: Vector3 in ISLETS:
+		if Vector2(x - isl.x, z - isl.y).length() < isl.z + margin:
+			return true
+	return false
+
 ## True when a world column lies inside a cleared area (villages and volcano ash).
 static func in_clear_zone(x: float, z: float) -> bool:
 	if volcano_t(x, z) < 0.8:
@@ -128,9 +137,14 @@ static func height_f(fx: float, fz: float) -> float:
 	for v: Vector3 in VOLCANOES:
 		var r: float = Vector2(fx - v.x, fz - v.z).length() / VOLCANO_R
 		if r < 1.0:
-			var cone: float = 150.0 * pow(1.0 - r, 1.35)
-			var crater: float = smoothstep(0.17, 0.0, r) * 38.0
+			var cone: float = VOLCANO_H * pow(1.0 - r, 1.5)
+			var crater: float = smoothstep(0.1, 0.0, r) * 70.0
 			h += cone - crater
+	for isl: Vector3 in ISLETS:
+		var q: float = 1.0 - Vector2(fx - isl.x, fz - isl.y).length() / isl.z
+		if q > 0.0:
+			var ih: float = lerpf(-46.0, 22.0, smoothstep(0.0, 0.55, q)) + _low.get_noise_2d(fx, fz) * 6.0 * q + _detail.get_noise_2d(fx, fz) * 1.5 * q
+			h = maxf(h, ih)
 	return clampf(h, float(MIN_HEIGHT), float(MAX_HEIGHT))
 
 ## Block type of the top surface for a column height.

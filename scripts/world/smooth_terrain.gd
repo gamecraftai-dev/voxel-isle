@@ -9,7 +9,7 @@ const RINGS: Array[Dictionary] = [
 	{"scale": 8.0, "n": 32, "from": 320.0, "to": 704.0},
 	{"scale": 16.0, "n": 32, "from": 704.0, "to": 1700.0},
 	{"scale": 32.0, "n": 32, "from": 1700.0, "to": 3700.0},
-	{"scale": 64.0, "n": 32, "from": 3700.0, "to": 8300.0},
+	{"scale": 64.0, "n": 32, "from": 3700.0, "to": 9600.0},
 ]
 const MAX_BUILD_PER_FRAME: int = 6
 
@@ -74,7 +74,7 @@ func _plan() -> void:
 				var d: float = maxf(absf(cx - fp.x), absf(cz - fp.z))
 				if d >= to + size * 0.5 or d + size * 0.5 <= from:
 					continue
-				if TerrainGen.height_f(cx, cz) < -30.0 and r > 1:
+				if TerrainGen.height_f(cx, cz) < -30.0 and r > 1 and not TerrainGen.near_islet(cx, cz, size):
 					continue
 				var hmin: float = 1.0e9
 				var hmax: float = -1.0e9
