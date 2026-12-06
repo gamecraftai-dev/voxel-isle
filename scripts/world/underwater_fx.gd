@@ -30,9 +30,9 @@ func _process(delta: float) -> void:
 		if under:
 			depth = zone.surface_y() - cam.global_position.y
 	_mix = move_toward(_mix, 1.0 if under else 0.0, 6.0 * delta)
-	var dark: float = 1.0 - exp(-depth * 0.085) # 0 at the surface, 0.9 at 27 m
-	_tint.color = Color(0.03, 0.30, 0.42, 0.0).lerp(Color(0.0, 0.015, 0.04, 0.0), dark)
-	_tint.color.a = lerpf(0.38, 0.88, dark) * _mix
+	var dark: float = 1.0 - exp(-depth * 0.04) # 0 at the surface, 0.9 at 27 m
+	_tint.color = Color(0.03, 0.30, 0.42, 0.0).lerp(Color(0.0, 0.03, 0.07, 0.0), dark)
+	_tint.color.a = lerpf(0.30, 0.80, dark) * _mix
 	if env != null:
-		env.fog_density = lerpf(_fog_density, lerpf(0.07, 0.16, dark), _mix)
-		env.fog_light_color = _fog_color.lerp(Color(0.04, 0.28, 0.40).lerp(Color(0.0, 0.01, 0.03), dark), _mix)
+		env.fog_density = lerpf(_fog_density, lerpf(0.05, 0.11, dark), _mix)
+		env.fog_light_color = _fog_color.lerp(Color(0.04, 0.28, 0.40).lerp(Color(0.0, 0.03, 0.07), dark), _mix)
