@@ -6,6 +6,7 @@ var rig: CameraRig
 var controls: TouchControls
 var input_state: InputState
 var terrain: TerrainWorld
+var underwater: UnderwaterFx
 var smooth: SmoothTerrain ## smooth Surface Nets ground (CR-10 draft), enabled with VI_SMOOTH=1
 var interaction: BlockInteraction
 var survival: SurvivalController
@@ -158,6 +159,7 @@ func _build_environment() -> void:
 	env.fog_sky_affect = 0.0 # keep the sky shader (clouds, sun) visible through the fog
 	var fx: UnderwaterFx = UnderwaterFx.new()
 	fx.env = env
+	underwater = fx
 	add_child(fx)
 	var we: WorldEnvironment = WorldEnvironment.new()
 	we.environment = env
@@ -180,6 +182,13 @@ func _spawn_player() -> void:
 	player.set_physics_process(false)
 	add_child(player)
 	player.set_input(input_state)
+	for ch: Node in get_children():
+		if ch is WorldEnvironment:
+			var fz: FogZone = FogZone.new()
+			fz.env = (ch as WorldEnvironment).environment
+			fz.focus = player
+			fz.fx = underwater
+			add_child(fz)
 	rig = CameraRig.new()
 	rig.target = player
 	add_child(rig)

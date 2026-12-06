@@ -19,6 +19,11 @@ func _ready() -> void:
 		_fog_density = env.fog_density
 		_fog_color = env.fog_light_color
 
+## Sets the fog used above water (the fog zone changes it as the player walks).
+func set_land_fog(density: float, color: Color) -> void:
+	_fog_density = density
+	_fog_color = color
+
 ## Eases the effect in or out depending on whether the camera is under the water; it darkens with depth.
 func _process(delta: float) -> void:
 	var cam: Camera3D = get_viewport().get_camera_3d()
