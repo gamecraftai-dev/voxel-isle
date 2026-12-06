@@ -43,6 +43,7 @@ static var _river: FastNoiseLite
 static var _low: FastNoiseLite
 static var _peak: FastNoiseLite
 static var _ready_flag: bool = false
+const TREE_CACHE_MAX: int = 60000
 static var _tree_cache: Dictionary = {}
 static var _tree_mutex: Mutex = Mutex.new()
 
@@ -226,12 +227,19 @@ static func tree_in_cell(cx: int, cz: int) -> Dictionary:
 		var tz: int = cz * TREE_CELL + 2 + (hsh >> 14) % 3
 		var g: int = height_at(tx, tz)
 		var bw: Vector2 = biome_w(float(tx), float(tz))
-		if bw.x < 0.25 and bw.y < 0.25 and g >= 3 and g <= 140 and surface_block(g, tx, tz) == Block.GRASS and _crown_clear(tx, tz, g):
+		if bw.x < 0.25 and bw.y < 0.25 and _flat_enough(tx, tz) and g >= 3 and g <= 140 and surface_block(g, tx, tz) == Block.GRASS and _crown_clear(tx, tz, g):
 			tree = {"x": tx, "z": tz, "ground": g, "top": g + 4 + (hsh >> 16) % 6, "kind": (hsh >> 20) % 4, "bdir": (hsh >> 24) % 4}
 	_tree_mutex.lock()
+	if _tree_cache.size() > TREE_CACHE_MAX:
+		_tree_cache.clear() # bounded: entries are recomputed from the hash on demand
 	_tree_cache[key] = tree
 	_tree_mutex.unlock()
 	return tree
+
+## True when the ground is gentle enough for a tree (under 2.5 m rise over 2 m).
+static func _flat_enough(x: int, z: int) -> bool:
+	var h: float = height_f(float(x), float(z))
+	return absf(height_f(float(x + 2), float(z)) - h) + absf(height_f(float(x), float(z + 2)) - h) <= 2.5
 
 ## Well mixed non-negative hash of three ints (plain odd multipliers only give a parity pattern in the low bits).
 static func mix3(a: int, b: int, c: int) -> int:
