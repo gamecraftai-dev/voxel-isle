@@ -20,7 +20,7 @@ func _initialize() -> void:
 	var g: int = t0["ground"] as int
 	var top: int = t0["top"] as int
 	check("ground is grass", TerrainGen.surface_block(g) == TerrainGen.Block.GRASS)
-	check("trunk height 4 to 6", top - g >= 4 and top - g <= 6)
+	check("trunk height 4 to 9", top - g >= 4 and top - g <= 9)
 	check("trunk is log", TerrainGen.block_at(tx, g + 1, tz) == TerrainGen.Block.LOG and TerrainGen.block_at(tx, top, tz) == TerrainGen.Block.LOG)
 	check("crown is leaves", TerrainGen.block_at(tx + 1, top, tz) == TerrainGen.Block.LEAVES and TerrainGen.block_at(tx, top + 1, tz) == TerrainGen.Block.LEAVES)
 	check("air above crown", TerrainGen.block_at(tx, top + 2, tz) == TerrainGen.Block.AIR)

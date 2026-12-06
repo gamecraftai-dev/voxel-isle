@@ -31,7 +31,6 @@ func _dir_to_sea() -> Vector3:
 	return best
 
 func _initialize() -> void:
-	root.size = Vector2i(1920, 1080)
 	island = (load("res://scenes/world/m3_island.tscn") as PackedScene).instantiate()
 	root.add_child(island)
 	for i: int in 900:
@@ -45,7 +44,7 @@ func _initialize() -> void:
 	var scen: String = OS.get_environment("VI_SCEN")
 	if scen == "beach":
 		var t: float = 0.0
-		while t < 6.0:
+		while t < 4.0:
 			rig._yaw_goal += 0.5
 			rig._yaw = rig._yaw_goal
 			t += 1.0 / 30.0
@@ -53,12 +52,27 @@ func _initialize() -> void:
 		var d: Vector3 = -_dir_to_sea()
 		_face(d)
 		inp.touch_move = Vector2(0, -1)
-		await _wait(5.0)
+		await _wait(4.0)
 		inp.sprint_held = true
-		await _wait(6.0)
+		await _wait(4.0)
 		inp.sprint_held = false
 		inp.touch_move = Vector2.ZERO
 		await _wait(1.0)
+	elif scen == "forest":
+		for x: int in range(-1040, -900, 3):
+			var h: int = TerrainGen.height_at(x, 0)
+			if h >= 6 and h <= 25:
+				player.global_position = Vector3(x + 0.5, h + 2.0, 0.5)
+				break
+		_face(Vector3(-1, 0, 0.1))
+		await _wait(3.0)
+		inp.touch_move = Vector2(0, -1)
+		var t3: float = 0.0
+		while t3 < 8.0:
+			inp.touch_move = Vector2(sin(t3 * 0.9) * 0.5, -1)
+			t3 += 1.0 / 30.0
+			await process_frame
+		inp.touch_move = Vector2.ZERO
 	elif scen == "swim":
 		_face(_dir_to_sea())
 		inp.touch_move = Vector2(0, -1)
@@ -90,7 +104,7 @@ func _initialize() -> void:
 		player.velocity = Vector3.ZERO
 		await _wait(5.0)
 		var t2: float = 0.0
-		while t2 < 8.0:
+		while t2 < 6.0:
 			rig._yaw_goal += 0.6
 			rig._yaw = rig._yaw_goal
 			t2 += 1.0 / 30.0

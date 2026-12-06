@@ -49,6 +49,8 @@ func _ready() -> void:
 	survival = SurvivalController.new()
 	add_child(survival)
 	survival.bind(player)
+	if OS.get_environment("VI_CLEAN") == "1":
+		layer.visible = false # clean-screen capture runs (promo footage)
 	var hud: StatHud = StatHud.new()
 	layer.add_child(hud)
 	hud.bind(survival, player)
@@ -59,6 +61,9 @@ func _ready() -> void:
 	inventory_screen = InventoryScreen.new()
 	layer.add_child(inventory_screen)
 	inventory_screen.bind(inventory, survival.stats, player, crafting)
+	var sea: SeaAudio = SeaAudio.new()
+	sea.target = player
+	add_child(sea)
 	if OS.has_feature("qa") or OS.get_environment("VI_QA") == "1":
 		var qa: QaLog = QaLog.new()
 		qa.player = player
@@ -102,19 +107,34 @@ func _on_respawn() -> void:
 
 func _build_environment() -> void:
 	var env: Environment = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.55, 0.78, 0.92)
+	var sky_mat: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.16, 0.42, 0.85)
+	sky_mat.sky_horizon_color = Color(0.62, 0.80, 0.95)
+	sky_mat.ground_horizon_color = Color(0.62, 0.80, 0.95)
+	sky_mat.ground_bottom_color = Color(0.35, 0.5, 0.65)
+	sky_mat.sun_angle_max = 6.0
+	sky_mat.sun_curve = 0.05
+	var sky: Sky = Sky.new()
+	sky.sky_material = sky_mat
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.7, 0.72, 0.8)
-	env.ambient_light_energy = 0.7
+	env.ambient_light_color = Color(0.80, 0.82, 0.86)
+	env.ambient_light_energy = 0.62
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.6, 0.8, 0.92)
-	env.fog_density = 0.0015
+	env.fog_light_color = Color(0.62, 0.80, 0.95)
+	env.fog_density = 0.0012
 	var we: WorldEnvironment = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, 30, 0)
+	sun.rotation_degrees = Vector3(-42, 30, 0)
+	sun.light_energy = 1.25
+	sun.light_color = Color(1.0, 0.96, 0.88)
+	# GDD 16.2: directional shadows belong to High/Ultra. No tier setting exists yet, so they are opt-in for capture runs only.
+	if OS.get_environment("VI_SHADOWS") == "1":
+		sun.shadow_enabled = true
+		sun.directional_shadow_max_distance = 90.0
 	add_child(sun)
 
 func _spawn_player() -> void:

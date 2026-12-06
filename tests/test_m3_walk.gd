@@ -40,6 +40,7 @@ func _initialize() -> void:
 	inp.touch_move = Vector2(0, -1)
 	var steps: int = 60 * 45
 	for i: int in steps:
+		inp.touch_move = Vector2(sin(i / 45.0) * 0.6, -1) # weave a little so dense forest trunks can be passed
 		await physics_frame
 		var pos: Vector3 = p.global_position
 		path3d += pos.distance_to(last)

@@ -92,7 +92,7 @@ static func block_for_depth(top: int, depth: int) -> int:
 	return Block.STONE
 
 ## Tree planted in a 7 x 7 cell: {"x", "z", "ground", "top"} (top = highest log y) or an empty dictionary (GDD 11.2).
-## About one cell in four holds a tree, on grass between height 3 and 140. Cached; safe from worker threads.
+## About three cells in five hold a tree (dense forest), on grass between height 3 and 140. Cached; safe from worker threads.
 static func tree_in_cell(cx: int, cz: int) -> Dictionary:
 	var key: Vector2i = Vector2i(cx, cz)
 	_tree_mutex.lock()
@@ -102,12 +102,12 @@ static func tree_in_cell(cx: int, cz: int) -> Dictionary:
 		return cached as Dictionary
 	var hsh: int = ((cx * 73856093) ^ (cz * 19349663) ^ (SEED * 83492791)) & 0x7fffffff
 	var tree: Dictionary = {}
-	if hsh % 100 < 26:
+	if hsh % 100 < 60:
 		var tx: int = cx * TREE_CELL + 2 + (hsh >> 8) % 3
 		var tz: int = cz * TREE_CELL + 2 + (hsh >> 12) % 3
 		var g: int = height_at(tx, tz)
 		if g >= 3 and g <= 140 and surface_block(g) == Block.GRASS:
-			tree = {"x": tx, "z": tz, "ground": g, "top": g + 4 + (hsh >> 16) % 3}
+			tree = {"x": tx, "z": tz, "ground": g, "top": g + 4 + (hsh >> 16) % 6, "kind": (hsh >> 20) % 4, "bdir": (hsh >> 24) % 4, "bh": 2 + (hsh >> 26) % 2}
 	_tree_mutex.lock()
 	_tree_cache[key] = tree
 	_tree_mutex.unlock()
@@ -123,8 +123,33 @@ static func tree_block(x: int, y: int, z: int) -> int:
 			var dx: int = x - (t["x"] as int)
 			var dz: int = z - (t["z"] as int)
 			var top: int = t["top"] as int
+			var kind: int = t.get("kind", 0) as int
 			if dx == 0 and dz == 0 and y > (t["ground"] as int) and y <= top:
 				return Block.LOG
+			# Side branch: two logs reaching out from the trunk at mid height, ending in a leaf tuft.
+			var bd: Vector2i = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)][t.get("bdir", 0) as int]
+			var by: int = (t["ground"] as int) + 1 + (top - (t["ground"] as int)) * 2 / 3
+			if kind != 0 and y == by:
+				if (dx == bd.x and dz == bd.y) or (dx == bd.x * 2 and dz == bd.y * 2):
+					return Block.LOG
+			if kind != 0 and (y == by or y == by + 1) and dx == bd.x * 2 and dz == bd.y * 2:
+				return Block.LEAVES
+			if kind == 2: # conical conifer-like crown: wide at the bottom, narrow at the top
+				var layers: int = (top - (t["ground"] as int)) / 2
+				var depth: int = top - y
+				if depth >= 0 and depth <= layers:
+					var r: int = clampi(2 - depth * 2 / maxi(layers, 1), 0, 2)
+					if absi(dx) <= r and absi(dz) <= r and not (r == 2 and absi(dx) == 2 and absi(dz) == 2) and not (dx == 0 and dz == 0 and y <= top):
+						return Block.LEAVES
+				if y == top + 1 and dx == 0 and dz == 0:
+					return Block.LEAVES
+				continue
+			if kind == 3: # tall slim tree: narrow crown
+				if y >= top - 2 and y <= top and absi(dx) + absi(dz) <= 1:
+					return Block.LEAVES
+				if y == top + 1 and dx == 0 and dz == 0:
+					return Block.LEAVES
+				continue
 			if y == top - 1 or y == top:
 				if absi(dx) <= 2 and absi(dz) <= 2 and not (absi(dx) == 2 and absi(dz) == 2):
 					return Block.LEAVES
