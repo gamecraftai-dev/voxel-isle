@@ -124,6 +124,9 @@ func _build_environment() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.62, 0.80, 0.95)
 	env.fog_density = 0.0012
+	var fx: UnderwaterFx = UnderwaterFx.new()
+	fx.env = env
+	add_child(fx)
 	var we: WorldEnvironment = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)

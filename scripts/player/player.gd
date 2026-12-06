@@ -60,6 +60,7 @@ var _dead: bool = false
 var injury_speed_mult: float = 1.0
 ## True while the held tool is swinging; set by the block interaction (GDD 4.4 arm animation).
 var swinging: bool = false
+var _step_smooth: float = 0.0 ## visual offset that eases out the pop after an auto-step
 
 func _ready() -> void:
 	_shape = CapsuleShape3D.new()
@@ -105,9 +106,11 @@ func body_height() -> float:
 
 ## World position of the eyes.
 func eye_position() -> Vector3:
-	return global_position + Vector3(0, body_height() - 0.15, 0)
+	return global_position + Vector3(0, body_height() - 0.15 + _step_smooth, 0)
 
 func _physics_process(delta: float) -> void:
+	_step_smooth = move_toward(_step_smooth, 0.0, 5.0 * delta)
+	_model.position.y = _step_smooth
 	_update_water()
 	var jump_now: bool = input.is_jump_held()
 	var jump_edge: bool = jump_now and not _prev_jump
@@ -217,8 +220,8 @@ func _ground_move(delta: float, jump_edge: bool) -> void:
 
 ## Climbs a one-block step in the move direction without a jump (touch friendly, GDD 4).
 func _auto_step(dir: Vector3) -> void:
-	if not is_on_floor() or dir.length() < 0.1 or is_crouching:
-		return
+	if not is_on_floor() or dir.length() < 0.1 or is_crouching or velocity.y > 0.5:
+		return # never step while jumping: the step and the jump would add up
 	var ahead: Vector3 = dir.normalized() * 0.25
 	if not test_move(global_transform, ahead):
 		return
@@ -226,6 +229,7 @@ func _auto_step(dir: Vector3) -> void:
 	if test_move(global_transform, Vector3(0, STEP_HEIGHT, 0)) or test_move(raised, ahead):
 		return
 	global_position.y += STEP_HEIGHT
+	_step_smooth = -STEP_HEIGHT
 
 func _track_landing() -> void:
 	var on_floor: bool = is_on_floor()

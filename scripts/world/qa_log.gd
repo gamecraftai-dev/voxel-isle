@@ -27,4 +27,15 @@ func _process(delta: float) -> void:
 		input.sprint_held if input != null else "-", input.jump_held if input != null else "-",
 		input.attack_held if input != null else "-", input.crouch_held if input != null else "-",
 		Engine.get_frames_per_second(), int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
-		float(OS.get_memory_info().get("physical", 0)) / 1048576.0, "%.0f" % st.oxygen if st != null else "-", "%.0f" % st.health if st != null else "-"])
+		_rss_mb(), "%.0f" % st.oxygen if st != null else "-", "%.0f" % st.health if st != null else "-"])
+
+## Resident memory of the process in MB, read from /proc (works on Android and Linux); -1 when unreadable.
+func _rss_mb() -> float:
+	var f: FileAccess = FileAccess.open("/proc/self/status", FileAccess.READ)
+	if f == null:
+		return -1.0
+	while not f.eof_reached():
+		var line: String = f.get_line()
+		if line.begins_with("VmRSS:"):
+			return float(line.substr(6).strip_edges().split(" ")[0]) / 1024.0
+	return -1.0
