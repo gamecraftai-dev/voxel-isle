@@ -166,3 +166,5 @@ Owner reviews this file once before each public release and confirms every licen
 
 ## step_*.ogg (footsteps, category: audio)
 - Source: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone (originals by Fantozzi on freesound.org, pack 10338). License: CC0 (stated on the source page, checked 2026-12-06). Ten of the twelve single steps (sand L/R 1-3, stone L/R 1-2) converted to mono 32 kHz OGG Vorbis in assets/audio/. Used by scripts/world/ambient_audio.gd. The pack has sand and stone only; grass and dirt reuse the sand steps at lower pitch.
+
+| Player look (2026-12-06) | Owner-supplied reference image (design reference only, supplied by the owner in chat 2026-12-06, file image-585f7533.jpg, not included in the repo or packs) | Rebuilt with own box geometry in scripts/player/rigged_humanoid.gd. No texture or pixel copied. The reference resembles a character from an existing show: the owner has asked for it as his personal build. Flagged to Main: publishing a recognisable third-party character needs the owner's own decision (GDD forbids third-party copyrighted material). |

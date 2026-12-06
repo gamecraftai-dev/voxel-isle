@@ -47,9 +47,9 @@ const PARTS: Array = [
 	["DEF-head", Vector3(0.07, 0.045, 0.01), Vector3(0.085, 0.14, FACE_Z + 0.004), GLOW], ["DEF-head", Vector3(0.07, 0.045, 0.01), Vector3(-0.085, 0.14, FACE_Z + 0.004), GLOW],
 	["DEF-head", Vector3(0.012, 0.04, 0.01), Vector3(0.085, 0.14, FACE_Z + 0.008), BLACK], ["DEF-head", Vector3(0.012, 0.04, 0.01), Vector3(-0.085, 0.14, FACE_Z + 0.008), BLACK],
 	["DEF-head", Vector3(0.11, 0.022, 0.01), Vector3(0.085, 0.19, FACE_Z), DARK, Vector3(0, 0, 14)], ["DEF-head", Vector3(0.11, 0.022, 0.01), Vector3(-0.085, 0.19, FACE_Z), DARK, Vector3(0, 0, -14)],
-	["DEF-head", Vector3(0.03, 0.04, 0.012), Vector3(0, 0.1, 0.158), NOSE, Vector3(0, 0, 45)],
-	["DEF-head", Vector3(0.2, 0.07, 0.01), Vector3(0, 0.04, 0.138), BLACK], ["DEF-head", Vector3(0.18, 0.02, 0.01), Vector3(0, 0.068, 0.143), TOOTH],
-	["DEF-head", Vector3(0.13, 0.018, 0.01), Vector3(0, 0.014, 0.133), TOOTH], ["DEF-head", Vector3(0.03, 0.05, 0.01), Vector3(0.1, 0.075, 0.14), BLACK], ["DEF-head", Vector3(0.03, 0.05, 0.01), Vector3(-0.1, 0.075, 0.14), BLACK],
+	["DEF-head", Vector3(0.03, 0.04, 0.012), Vector3(0, 0.1, 0.165), NOSE, Vector3(0, 0, 45)],
+	["DEF-head", Vector3(0.2, 0.07, 0.01), Vector3(0, 0.04, 0.145), BLACK], ["DEF-head", Vector3(0.18, 0.02, 0.01), Vector3(0, 0.068, 0.152), TOOTH],
+	["DEF-head", Vector3(0.13, 0.018, 0.01), Vector3(0, 0.014, 0.142), TOOTH], ["DEF-head", Vector3(0.03, 0.05, 0.01), Vector3(0.1, 0.075, 0.148), BLACK], ["DEF-head", Vector3(0.03, 0.05, 0.01), Vector3(-0.1, 0.075, 0.148), BLACK],
 	["DEF-head", Vector3(0.115, 0.012, 0.012), Vector3(-0.085, 0.14, FACE_Z + 0.012), MONOCLE], ["DEF-head", Vector3(0.115, 0.012, 0.012), Vector3(-0.085, 0.095, FACE_Z + 0.012), MONOCLE],
 	["DEF-head", Vector3(0.012, 0.05, 0.012), Vector3(-0.14, 0.12, FACE_Z + 0.012), MONOCLE], ["DEF-head", Vector3(0.012, 0.05, 0.012), Vector3(-0.03, 0.12, FACE_Z + 0.012), MONOCLE],
 	# Arms: coat sleeves with light cuffs, black gloves.
@@ -84,8 +84,7 @@ static func build() -> Node3D:
 		return null
 	for mi: Node in rig.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).visible = false # runs before the box parts are added
-	for p: Array in PARTS:
-		_attach(skel, p[0] as String, p[1] as Vector3, p[2], p[3] as Color, p[4] as Vector3 if p.size() > 4 else Vector3.ZERO)
+	_attach_all(skel)
 	_add_face(skel)
 	var hand: BoneAttachment3D = BoneAttachment3D.new()
 	hand.name = "HandR"
@@ -97,25 +96,57 @@ static func build() -> Node3D:
 static func animation_player(model: Node3D) -> AnimationPlayer:
 	return model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 
-static func _attach(skel: Skeleton3D, bone: String, size: Vector3, offset: Variant, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
-	if skel.find_bone(bone) < 0:
-		push_warning("RiggedHumanoid: bone %s not found" % bone)
-		return
+## Merges all box parts of a bone into one mesh (vertex colours) so the whole model costs about 20 draw calls, not 80.
+static func _attach_all(skel: Skeleton3D) -> void:
+	var lit: Dictionary = {}
+	var glow: Dictionary = {}
+	for p: Array in PARTS:
+		var bone: String = p[0] as String
+		if skel.find_bone(bone) < 0:
+			push_warning("RiggedHumanoid: bone %s not found" % bone)
+			continue
+		var group: Dictionary = glow if (p[3] as Color) == GLOW else lit
+		if not group.has(bone):
+			var st: SurfaceTool = SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			group[bone] = st
+		var off: Variant = p[2]
+		var pos: Vector3 = off as Vector3 if off is Vector3 else Vector3(0, off as float, 0)
+		var rot: Vector3 = p[4] as Vector3 if p.size() > 4 else Vector3.ZERO
+		var xf: Transform3D = Transform3D(Basis.from_euler(rot * (PI / 180.0)), pos)
+		_add_box(group[bone] as SurfaceTool, p[1] as Vector3, xf, p[3] as Color)
+	for bone: String in lit.keys():
+		_mesh_on_bone(skel, bone, lit[bone] as SurfaceTool, false)
+	for bone: String in glow.keys():
+		_mesh_on_bone(skel, bone, glow[bone] as SurfaceTool, true)
+
+## Commits a surface tool to a mesh on a bone attachment; the glow set is unshaded.
+static func _mesh_on_bone(skel: Skeleton3D, bone: String, st: SurfaceTool, unshaded: bool) -> void:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if unshaded else BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	var m: MeshInstance3D = MeshInstance3D.new()
+	m.mesh = st.commit()
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var att: BoneAttachment3D = BoneAttachment3D.new()
 	att.bone_name = bone
 	skel.add_child(att)
-	var m: MeshInstance3D = MeshInstance3D.new()
-	var box: BoxMesh = BoxMesh.new()
-	box.size = size
-	m.mesh = box
-	m.position = offset as Vector3 if offset is Vector3 else Vector3(0, offset as float, 0)
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if color == GLOW else BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	m.rotation_degrees = rot
-	m.material_override = mat
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	att.add_child(m)
+
+## Adds the 12 triangles of a box with the given size, transform and colour.
+static func _add_box(st: SurfaceTool, size: Vector3, xf: Transform3D, color: Color) -> void:
+	var h: Vector3 = size * 0.5
+	var c: Array[Vector3] = []
+	for i: int in 8:
+		c.append(xf * Vector3(h.x if i & 1 else -h.x, h.y if i & 2 else -h.y, h.z if i & 4 else -h.z))
+	var quads: Array = [[1, 3, 7, 5], [0, 4, 6, 2], [2, 6, 7, 3], [0, 1, 5, 4], [4, 5, 7, 6], [0, 2, 3, 1]]
+	st.set_color(color)
+	for q: Array in quads:
+		st.set_normal(((c[q[1] as int] - c[q[0] as int]).cross(c[q[2] as int] - c[q[0] as int])).normalized())
+		for idx: int in [0, 1, 2, 0, 2, 3]:
+			st.add_vertex(c[q[idx] as int])
 
 ## Tapered white face: a three-ring loft (wide brow, cheeks, pointed chin) in the head bone frame instead of a plain cube.
 static func _add_face(skel: Skeleton3D) -> void:

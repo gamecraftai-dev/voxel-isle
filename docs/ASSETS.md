@@ -1,2 +1,0 @@
-
-| Player look (2026-12-06) | Owner-supplied reference image (design reference only, supplied by the owner in chat 2026-12-06, file image-585f7533.jpg, not included in the repo or packs) | Rebuilt with own box geometry in scripts/player/rigged_humanoid.gd. No texture or pixel copied. The reference resembles a character from an existing show: the owner has asked for it as his personal build. Flagged to Main: publishing a recognisable third-party character needs the owner's own decision (GDD forbids third-party copyrighted material). |
