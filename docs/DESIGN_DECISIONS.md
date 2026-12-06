@@ -31,3 +31,7 @@ Since the LOD change (commit 77b374a) a column built outside NEAR_RADIUS got no 
 - D-12 (2026-12-06): trees get 4 shapes (round, branched, cone, slim), trunk 4-9 logs, optional side branch with leaf tuft, all within radius 2 of the trunk; forest density 60% of 7x7 cells. Leaf sway is a vertex shader on tile 8. Shadows are opt-in (VI_SHADOWS) until a quality setting exists (GDD 16.2: High and Ultra only).
 
 D-13 (2026-12-06): Quality pass: vertex AO in chunk mesher (top faces by neighbour height, side bottoms darker), filmic tonemap with slight saturation and contrast, 0.1 s jump coyote time. Chest emblem is the owner's channel logo.
+
+- D-14 (2026-12-06): Ground variety is procedural (per-vertex tint patches, dirt/clay/gravel patches, shader wildflowers). No new assets.
+- D-15 (2026-12-06): Perf bisect (Linux llvmpipe, same frame loop): the TIME-driven sky shader forced a full sky radiance rebuild each frame (80 to 45 frames per 4 s). Fix: radiance cube 32 px, incremental process mode, cheaper cloud noise. Linux numbers only, not device FPS.
+- D-16 (2026-12-06): QA builds (feature tag "qa") spawn 8 blocks out in the sea so water tests happen at once. Release builds are unchanged. Idle horizontal velocity is zeroed on floor to stop slope creep. QA log mem falls back to engine heap if /proc is unreadable.

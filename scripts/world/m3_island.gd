@@ -98,7 +98,7 @@ func _on_respawn() -> void:
 	survival.reset()
 	survival.bind(player)
 	inventory_screen.set_stats(survival.stats)
-	player.global_position = TerrainGen.find_spawn()
+	player.global_position = TerrainGen.find_water_spawn() if OS.has_feature("qa") else TerrainGen.find_spawn()
 	player.velocity = Vector3.ZERO
 	player.stamina = Player.MAX_STAMINA
 	player.revive()
@@ -111,6 +111,8 @@ func _build_environment() -> void:
 	sky_mat.shader = load("res://assets/shaders/sky.gdshader") as Shader
 	var sky: Sky = Sky.new()
 	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_32 # ambient is a flat colour, so the reflection cube stays tiny
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -144,7 +146,7 @@ func _spawn_player() -> void:
 	input_state = InputState.new()
 	add_child(input_state)
 	player = Player.new()
-	player.position = TerrainGen.find_spawn()
+	player.position = TerrainGen.find_water_spawn() if OS.has_feature("qa") else TerrainGen.find_spawn()
 	player.set_physics_process(false)
 	add_child(player)
 	player.set_input(input_state)

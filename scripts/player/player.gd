@@ -218,6 +218,9 @@ func _ground_move(delta: float, jump_edge: bool) -> void:
 	if jump_edge and (is_on_floor() or (_coyote > 0.0 and velocity.y <= 0.0)) and not is_crouching:
 		velocity.y = JUMP_VELOCITY
 		_coyote = 0.0
+	if is_on_floor() and dir.length() < 0.05 and Vector2(velocity.x, velocity.z).length() < 0.3:
+		velocity.x = 0.0 # no creeping on slopes while idle
+		velocity.z = 0.0
 	_auto_step(dir)
 	move_and_slide()
 	_track_landing()

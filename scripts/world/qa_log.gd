@@ -29,13 +29,13 @@ func _process(delta: float) -> void:
 		Engine.get_frames_per_second(), int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
 		_rss_mb(), "%.0f" % st.oxygen if st != null else "-", "%.0f" % st.health if st != null else "-"])
 
-## Resident memory of the process in MB, read from /proc (works on Android and Linux); -1 when unreadable.
+## Resident memory of the process in MB, read from /proc (works on Android and Linux); falls back to the engine heap (OS.get_static_memory_usage) when /proc is unreadable.
 func _rss_mb() -> float:
 	var f: FileAccess = FileAccess.open("/proc/self/status", FileAccess.READ)
 	if f == null:
-		return -1.0
+		return float(OS.get_static_memory_usage()) / 1048576.0 # engine heap only, labelled by the caller
 	while not f.eof_reached():
 		var line: String = f.get_line()
 		if line.begins_with("VmRSS:"):
 			return float(line.substr(6).strip_edges().split(" ")[0]) / 1024.0
-	return -1.0
+	return float(OS.get_static_memory_usage()) / 1048576.0

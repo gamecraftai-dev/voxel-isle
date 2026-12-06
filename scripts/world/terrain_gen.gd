@@ -197,6 +197,11 @@ static func block_at(x: int, y: int, z: int) -> int:
 		return tree_block(x, y, z) if y <= h + 24 else Block.AIR
 	return block_for_depth(surface_block(h, x, z), h - y)
 
+## QA-only spawn: a few blocks out in the sea, in front of the beach, so water and swimming are reached at once.
+static func find_water_spawn() -> Vector3:
+	var beach: Vector3 = find_spawn()
+	return Vector3(beach.x - 8.0, SEA_LEVEL + 3.0, beach.z)
+
 ## Finds a beach spawn on the western shore: first dry column walking inland from the sea.
 static func find_spawn() -> Vector3:
 	var x: int = int(-ISLAND_RADIUS * 1.3)
