@@ -22,6 +22,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if focus == null:
 		return
+	_material.set_shader_parameter("player_pos", focus.global_position)
 	var c: Vector2i = Vector2i(floori(focus.global_position.x / GROUP), floori(focus.global_position.z / GROUP))
 	if c == _center:
 		return
