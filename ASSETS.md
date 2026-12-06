@@ -149,3 +149,7 @@ Owner reviews this file once before each public release and confirms every licen
 - Downloaded: 2026-12-05
 - Size: 2 files, about 40 KB (embedded glTF)
 - Used in: assets/models/tools/axe01.gltf held in the player's hand (scripts/player/held_tool.gd). hammer01.gltf is copied for the later pickaxe visual and is not used yet. Imported as a Godot scene (GDD 17.5).
+
+## sea_loop.ogg (sea ambience, category: audio)
+- Source: https://opengameart.org/content/beach-ocean-waves (extracted from https://www.freesound.org/people/jasinski/sounds/18363/). Author: jasinski (submitted by qubodup). License: CC0 (stated on the source page). Downloaded 2026-12-06: wave_01 to wave_04 .flac, joined with crossfades and converted to OGG Vorbis (assets/audio/sea_loop.ogg, 81,808 bytes, 6.3 s loop, faded ends). Used by scripts/world/sea_audio.gd. Linux-checked only, not heard on a device.
+- Considered, not yet downloaded: Quaternius Universal Base Characters (CC0 on https://quaternius.itch.io/universal-base-characters, checked 2026-12-06; Standard zip is 122 MB, so only the meshes needed would be extracted).
