@@ -10,7 +10,7 @@ Date: 2026-12-06. Build v0.4.0 (code 4). Delivery pack: VOXEL-ISLE_DELIVERY_MODU
 - assets/textures/atlas.png (tools/assets/build_atlas.py), assets/shaders/terrain_atlas.gdshader.
 - 7 new block ids; chunk mesher writes UVs and tile index in vertex alpha.
 ## Decisions
-- Placing uses the INTERACT button (GDD 12.1 says tap). Open question to the owner.
+- Placing uses the INTERACT button. GDD 12.1 says tap. Recorded as CR-08, PENDING the owner. Not a team decision.
 - Collapsed blocks are removed with no drop.
 - Hotbar starts with a starter kit for testing. Remove when inventory (later module) exists.
 ## Known issues

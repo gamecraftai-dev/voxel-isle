@@ -4,6 +4,7 @@ extends Node3D
 
 @export var size_xz: Vector2 = Vector2(16, 16)
 @export var depth: float = 8.0
+const SURFACE_DROP: float = 0.05
 
 func _ready() -> void:
 	add_to_group("water_zone")
@@ -11,7 +12,7 @@ func _ready() -> void:
 	var box: BoxMesh = BoxMesh.new()
 	box.size = Vector3(size_xz.x, depth, size_xz.y)
 	mesh.mesh = box
-	mesh.position = Vector3(0, -depth * 0.5, 0)
+	mesh.position = Vector3(0, -depth * 0.5 - SURFACE_DROP, 0) # keeps the water top below block tops at y=0 (no z-fighting)
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.albedo_color = Color(0.05, 0.42, 0.66, 0.62)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

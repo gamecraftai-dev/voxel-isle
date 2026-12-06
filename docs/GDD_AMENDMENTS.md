@@ -2,7 +2,7 @@
 
 ## A1. Quality tiers (owner voice note relayed by Main, Dec 5 2026, 17:02 UTC)
 Changes GDD 14.10 (Settings), 16.2 (Lighting) and 17 (performance).
-- Four quality tiers in Settings, named by the owner: Low, Normal, Medium, Ultra. (The original GDD had Low, Medium, High, Ultra. Name mapping to be confirmed with the owner via Main; until then Normal sits between Low and Medium, and the mid-range default is Medium.)
+- CORRECTED 2026-12-06 by the owner: FIVE quality tiers in Settings: Low, Normal, Medium, High, Ultra. (The earlier text listed four. See CR-06.) The mid-range default stays Medium.
 - Ultra targets strong phones (Snapdragon-class and up) and adds: full-cast directional shadows (terrain and trees) and a real planar water reflection.
 - Those two Ultra extras are Ultra-only and off on every other tier.
 - Mid-range phones (owner's phone) must stay smooth on Medium. Medium is the default.

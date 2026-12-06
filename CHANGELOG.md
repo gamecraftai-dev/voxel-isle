@@ -21,5 +21,10 @@ Player controller, camera, multi-touch controls, water movement. See docs/MODULE
 - Added (GDD 11.4): 512x512 texture atlas from CC0 Poly Haven textures, atlas shader.
 - Added (GDD 11.5): floating placed blocks collapse after 0.5 s.
 - Added: hold-to-break, interact-to-place, ghost box, 8-slot hotbar, held axe visual (GDD 8.2).
-- Fixed (GDD 17, issue I-1): render distance 2-6 with far LOD; draw calls 220 to 122 (Linux probe).
-- Approval status of every deviation: see docs/CHANGE_REQUESTS.md. No new deviations in this list.
+- Issue I-1 (GDD 17 draw-call budget) is still OPEN. Render distance 2-6 with far LOD was added. The 5-minute Linux run peaked at 169 draw calls, over the 150 budget (M3: 220). An earlier 122 came from a 60-second probe and is not the result. Correction made 2026-12-06 at the owner's request.
+- Approval status of every deviation: see docs/CHANGE_REQUESTS.md. CR-08 (placement method vs GDD 12.1) is PENDING the owner's decision.
+
+## 0.4.1 (Module 4 correction build, 2026-12-06)
+- Water (issue I-10, coloured stripes at the water edge on device): probable cause is the sea box top face at y=0 sharing a plane with terrain top faces at y=0 (z-fighting). The water mesh top now sits 0.05 below y=0. Swim logic is unchanged. NOT yet verified on device.
+- Far LOD tile size 128 to 256 to cut draw calls (I-1). The 5-minute Linux run peaked at 106 (software render, not a phone). I-1 stays OPEN until a device measurement exists.
+- Documents corrected: five quality tiers (CR-06), owner confirmations, placement CR-08 pending.
