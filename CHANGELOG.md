@@ -14,3 +14,12 @@ Player controller, camera, multi-touch controls, water movement. See docs/MODULE
 - Nothing (first module).
 ### Removed
 - Nothing.
+
+## Module 4 (in progress, 2026-12-06)
+- Added (GDD 11.5): per-chunk block edit layer, saved one file per chunk; voxel mesher for edited chunks.
+- Added (GDD 11.3): 7 block types (clay, log, leaves, plank, stone brick, glass, sandstone).
+- Added (GDD 11.4): 512x512 texture atlas from CC0 Poly Haven textures, atlas shader.
+- Added (GDD 11.5): floating placed blocks collapse after 0.5 s.
+- Added: hold-to-break, interact-to-place, ghost box, 8-slot hotbar, held axe visual (GDD 8.2).
+- Fixed (GDD 17, issue I-1): render distance 2-6 with far LOD; draw calls 220 to 122 (Linux probe).
+- Approval status of every deviation: see docs/CHANGE_REQUESTS.md. No new deviations in this list.

@@ -17,6 +17,7 @@ var target_cell: Vector3i = Vector3i.ZERO
 var target_normal: Vector3i = Vector3i.ZERO
 var has_target: bool = false
 var break_progress: float = 0.0
+var held: HeldTool
 var _ghost: MeshInstance3D
 
 func _ready() -> void:
@@ -163,6 +164,8 @@ func _process(delta: float) -> void:
 	if cam == null or terrain == null or input == null:
 		return
 	update_target(cam)
+	if held != null:
+		held.swinging = input.attack_held and has_target
 	if input.attack_held and has_target:
 		var b: int = BlockEdits.get_block(target_cell.x, target_cell.y, target_cell.z)
 		break_progress += delta / maxf(break_time(b), 0.05)

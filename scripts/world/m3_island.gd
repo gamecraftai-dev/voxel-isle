@@ -29,6 +29,7 @@ func _ready() -> void:
 	interaction.input = input_state
 	interaction.player = player
 	interaction.hotbar.fill_starter_kit()
+	interaction.held = HeldTool.attach(player.get_node("Model") as Node3D)
 	add_child(interaction)
 	input_state.interact_pressed.connect(interaction.on_interact)
 	var bar: HotbarUI = HotbarUI.new()
