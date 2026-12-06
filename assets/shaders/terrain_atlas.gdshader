@@ -61,6 +61,11 @@ void fragment() {
 		float e = min(min(fe.x, 1.0 - fe.x), min(fe.y, 1.0 - fe.y));
 		col *= mix(1.0 - 0.10 * near, 1.0, smoothstep(0.0, 0.07, e));
 	}
+	// Leaf blocks: per-block brightness and hue variation so forests read as layered foliage.
+	if (idx > 7.5 && idx < 8.5) {
+		float lv = h21(floor(v_w.xyz * 0.999 + 0.001).xz + floor(v_w.y) * 1.7);
+		col *= vec3(0.85 + lv * 0.3, 0.9 + lv * 0.2, 0.8 + lv * 0.15);
+	}
 	ALBEDO = col;
 	ROUGHNESS = 1.0;
 }
