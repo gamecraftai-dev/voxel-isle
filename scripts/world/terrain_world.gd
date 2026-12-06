@@ -16,6 +16,7 @@ var lod_tiles: Dictionary = {}
 ## Render distance in chunks (GDD 11.1: 2 to 6). Settings will drive this; Medium default is 4.
 var render_distance: int = 4
 var _requested: Dictionary = {}
+var _coll: Dictionary = {} ## chunk key -> true when that column was built with collision
 var _lod_requested: Dictionary = {}
 var _thread: Thread = Thread.new()
 var _mutex: Mutex = Mutex.new()
@@ -132,6 +133,7 @@ func _queue_around(c: Vector2i) -> void:
 				continue
 			_requested[key] = true
 			wanted.append(Vector3i(key.x, key.y, d2))
+	_queue_collision_upgrades(c)
 	wanted.sort_custom(func(a: Vector3i, b: Vector3i) -> bool: return a.z < b.z)
 	var lod_wanted: Array[Vector2i] = []
 	var lc: Vector2i = Vector2i(floori(focus.global_position.x / LOD_SIZE), floori(focus.global_position.z / LOD_SIZE))
@@ -161,6 +163,7 @@ func _queue_around(c: Vector2i) -> void:
 			(chunks[kk] as Node).queue_free()
 			chunks.erase(kk)
 			_requested.erase(kk)
+			_coll.erase(kk)
 	for k2: Variant in _requested.keys():
 		if not chunks.has(k2) and ((k2 as Vector2i) - c).length_squared() > (r + 2) * (r + 2):
 			_requested.erase(k2)
@@ -209,6 +212,7 @@ func _worker() -> void:
 					data = ChunkMesher.build(chunk_job.x, chunk_job.y, coll)
 				data["key"] = Vector2i(chunk_job.x, chunk_job.y)
 				data["lod"] = false
+				data["coll"] = coll
 				data["replace"] = rebuild
 			else:
 				data = LodMesher.build(lod_job.x, lod_job.y)
@@ -263,6 +267,7 @@ func _add_mesh(data: Dictionary) -> void:
 	mi.position = Vector3(key.x * span, 0, key.y * span)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not is_lod:
+		_coll[key] = data.get("coll", false)
 		var faces: PackedVector3Array = data["faces"]
 		if not faces.is_empty():
 			var body: StaticBody3D = StaticBody3D.new()
@@ -274,3 +279,14 @@ func _add_mesh(data: Dictionary) -> void:
 			mi.add_child(body)
 	add_child(mi)
 	store[key] = mi
+
+## Columns first built far away have no collision; rebuild them once the player is within NEAR_RADIUS.
+func _queue_collision_upgrades(c: Vector2i) -> void:
+	_mutex.lock()
+	for k: Variant in chunks.keys():
+		var kk: Vector2i = k
+		var d: Vector2i = kk - c
+		var d2: int = d.x * d.x + d.y * d.y
+		if d2 <= NEAR_RADIUS * NEAR_RADIUS and not _coll.get(kk, false) and not _has_rebuild(kk):
+			_rebuild_jobs.append(Vector3i(kk.x, kk.y, d2))
+	_mutex.unlock()
