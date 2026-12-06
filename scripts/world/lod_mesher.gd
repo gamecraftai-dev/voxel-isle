@@ -2,7 +2,7 @@ class_name LodMesher
 extends RefCounted
 ## Far terrain tile: a coarse heightmap mesh (GDD 11.1 LOD meshes beyond the render distance). No collision.
 
-const TILE: int = 128
+const TILE: int = 256
 const STRIDE: int = 8
 const CELLS: int = TILE / STRIDE
 const SKIRT: float = 12.0
