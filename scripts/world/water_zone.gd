@@ -13,11 +13,8 @@ func _ready() -> void:
 	box.size = Vector3(size_xz.x, depth, size_xz.y)
 	mesh.mesh = box
 	mesh.position = Vector3(0, -depth * 0.5 - SURFACE_DROP, 0) # keeps the water top below block tops at y=0 (no z-fighting)
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.05, 0.42, 0.66, 0.62)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED # visible from below too (no see-through sea when diving)
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/water_surface.gdshader") as Shader
 	mesh.material_override = mat
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mesh)
