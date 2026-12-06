@@ -38,3 +38,10 @@ D-13 (2026-12-06): Quality pass: vertex AO in chunk mesher (top faces by neighbo
 - D-18 (2026-12-06): Ambient audio: wind (louder with height), forest loop (inland low ground), footsteps (sand/stone sets, 2.1 m stride). All CC0, logged in ASSETS.md. Not heard on a device yet.
 - D-19 (2026-12-06): M6 review fixes (see docs/CLAUDE_REVIEW_M6.md): inventory layout is stacked and scrolls for portrait; hand recipes use station 'hand'; conifers wide at bottom; trees skip hills; tree layout changed by the new hash.
 - D-17 (2026-12-06): player face is a 3-ring tapered mesh; axe on the rig is box parts (head toward the fingers); no cross anywhere (owner request), necktie instead. Branch character-ref only until the owner approves.
+
+## D-20 Player body: TRELLIS mesh (owner choice, 2026-12-06, branch character-ref only)
+Owner chose the generated model for the player. Source GLB (30k tris, 512px texture, no skeleton) was welded, colours
+baked to vertices, decimated to about 11.8k tris, baked axe faces removed, grey face area recoloured white, then
+skinned (distance weights, arms re-posed to the library T-pose bind) to the Quaternius skeleton. One draw call.
+`RiggedHumanoid.USE_TRELLIS=false` restores the box character. Tools in tools_src/ (needs pymeshlab, trimesh, numpy).
+Not on main until the owner approves the renders.

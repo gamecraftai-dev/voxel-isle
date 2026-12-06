@@ -3,6 +3,7 @@ extends RefCounted
 ## Blocky humanoid on the Universal Animation Library skeleton (Quaternius, CC0). Box parts are glued to bones, so the
 ## library's animations drive them. The library's smooth mannequin mesh is hidden (GDD 4.1 wants a blocky character).
 
+const USE_TRELLIS: bool = true ## owner chose the TRELLIS body; false keeps the box character
 const GLB: String = "res://assets/animations/ual_standard.glb"
 const WHITE: Color = Color(0.93, 0.93, 0.95)
 const HAIR: Color = Color(0.62, 0.06, 0.1)
@@ -84,8 +85,9 @@ static func build() -> Node3D:
 		return null
 	for mi: Node in rig.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).visible = false # runs before the box parts are added
-	_attach_all(skel)
-	_add_face(skel)
+	if not (USE_TRELLIS and TrellisSkin.attach(skel)):
+		_attach_all(skel)
+		_add_face(skel)
 	var hand: BoneAttachment3D = BoneAttachment3D.new()
 	hand.name = "HandR"
 	hand.bone_name = "DEF-hand.R"
