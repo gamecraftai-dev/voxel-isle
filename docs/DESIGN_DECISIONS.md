@@ -35,3 +35,4 @@ D-13 (2026-12-06): Quality pass: vertex AO in chunk mesher (top faces by neighbo
 - D-14 (2026-12-06): Ground variety is procedural (per-vertex tint patches, dirt/clay/gravel patches, shader wildflowers). No new assets.
 - D-15 (2026-12-06): Perf bisect (Linux llvmpipe, same frame loop): the TIME-driven sky shader forced a full sky radiance rebuild each frame (80 to 45 frames per 4 s). Fix: radiance cube 32 px, incremental process mode, cheaper cloud noise. Linux numbers only, not device FPS.
 - D-16 (2026-12-06): QA builds (feature tag "qa") spawn 8 blocks out in the sea so water tests happen at once. Release builds are unchanged. Idle horizontal velocity is zeroed on floor to stop slope creep. QA log mem falls back to engine heap if /proc is unreadable.
+- D-17 (2026-12-06): player face is a 3-ring tapered mesh; axe on the rig is 7 boxes (head toward the fingers); no cross anywhere (owner request), necktie instead.

@@ -6,13 +6,6 @@ const SCENE: String = "res://assets/models/tools/axe01.gltf"
 const REST_DEG: float = -35.0
 const SWING_DEG: float = -105.0
 const SWING_HZ: float = 3.0
-## Rotation of the tool model in the hand bone's frame (hand bone Y runs along the arm toward the fingers).
-const GRIP_DEG: Vector3 = Vector3(130.0, 180.0, 0.0)
-## Scale of the axe on the rig, and the point on its handle (model units) that sits in the middle of the fist.
-const RIG_SCALE: float = 1.4
-const GRIP_POINT: Vector3 = Vector3(0.0, -0.01, 0.0)
-## Distance from the hand bone origin to the middle of the fist box along the bone.
-const FIST_OFFSET: float = 0.07
 
 var swinging: bool = false
 var _t: float = 0.0
@@ -33,12 +26,37 @@ static func attach(model: Node3D) -> HeldTool:
 	var mesh: Node3D = ps.instantiate() as Node3D
 	mesh.scale = Vector3.ONE * 1.5
 	if on_hand:
-		mesh.basis = Basis.from_euler(Vector3(deg_to_rad(GRIP_DEG.x), 0.0, 0.0)) * Basis(Vector3.UP, deg_to_rad(GRIP_DEG.y)) # y = roll about the handle so the blade faces forward
-		mesh.scale = Vector3.ONE * RIG_SCALE
-		mesh.position = Vector3(0, FIST_OFFSET, 0) - mesh.transform.basis * (GRIP_POINT * RIG_SCALE) # handle runs through the fist
+		mesh.free()
+		hand.add_child(h)
+		h._build_boxy_axe()
+		return h
 	h.add_child(mesh)
-	(hand if on_hand else model).add_child(h)
+	model.add_child(h)
 	return h
+
+## Box axe for the rig: long wooden handle, wrapped grip, steel head with a bright edge. Hand bone Y runs toward the fingers.
+func _build_boxy_axe() -> void:
+	var parts: Array = [
+		[Vector3(0.036, 0.54, 0.036), Vector3(0, 0.29, 0.0), Color(0.42, 0.26, 0.12)],
+		[Vector3(0.046, 0.15, 0.046), Vector3(0, 0.1, 0.0), Color(0.12, 0.1, 0.09)],
+		[Vector3(0.05, 0.05, 0.05), Vector3(0, 0.02, 0.0), Color(0.3, 0.2, 0.1)],
+		[Vector3(0.06, 0.1, 0.07), Vector3(0, 0.5, -0.05), Color(0.38, 0.4, 0.44)],
+		[Vector3(0.04, 0.2, 0.17), Vector3(0, 0.5, 0.08), Color(0.52, 0.54, 0.58)],
+		[Vector3(0.03, 0.26, 0.03), Vector3(0, 0.5, 0.175), Color(0.82, 0.84, 0.88)],
+		[Vector3(0.042, 0.06, 0.05), Vector3(0, 0.6, 0.15), Color(0.52, 0.54, 0.58)],
+	]
+	for p: Array in parts:
+		var m: MeshInstance3D = MeshInstance3D.new()
+		var b: BoxMesh = BoxMesh.new()
+		b.size = p[0] as Vector3
+		m.mesh = b
+		m.position = p[1] as Vector3
+		var mat: StandardMaterial3D = StandardMaterial3D.new()
+		mat.albedo_color = p[2] as Color
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+		m.material_override = mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(m)
 
 func _process(delta: float) -> void:
 	if _on_hand:
