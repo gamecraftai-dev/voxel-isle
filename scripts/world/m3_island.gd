@@ -7,6 +7,8 @@ var controls: TouchControls
 var input_state: InputState
 var terrain: TerrainWorld
 var interaction: BlockInteraction
+var survival: SurvivalController
+var death_screen: DeathScreen
 
 func _ready() -> void:
 	TerrainGen.setup()
@@ -35,6 +37,29 @@ func _ready() -> void:
 	var bar: HotbarUI = HotbarUI.new()
 	layer.add_child(bar)
 	bar.bind(interaction.hotbar, interaction)
+	survival = SurvivalController.new()
+	add_child(survival)
+	survival.bind(player)
+	var hud: StatHud = StatHud.new()
+	layer.add_child(hud)
+	hud.bind(survival, player)
+	death_screen = DeathScreen.new()
+	layer.add_child(death_screen)
+	survival.died.connect(_on_died)
+	death_screen.respawn_pressed.connect(_on_respawn)
+
+func _on_died(cause: String) -> void:
+	player.set_physics_process(false)
+	death_screen.show_death(cause)
+
+func _on_respawn() -> void:
+	survival.reset()
+	survival.bind(player)
+	player.global_position = TerrainGen.find_spawn()
+	player.velocity = Vector3.ZERO
+	player.stamina = Player.MAX_STAMINA
+	player.set_physics_process(true)
+	death_screen.hide_death()
 
 func _build_environment() -> void:
 	var env: Environment = Environment.new()

@@ -42,6 +42,7 @@ var mode: Mode = Mode.GROUND
 var is_crouching: bool = false
 var is_sprinting: bool = false
 var head_underwater: bool = false
+var stamina_regen_blocked: bool = false ## set by the survival layer when Fear is 80 or more (GDD 9.4)
 
 var _prev_jump: bool = false
 var _stamina_delay: float = 0.0
@@ -263,7 +264,7 @@ func _update_stamina(delta: float) -> void:
 		_stamina_delay = STAMINA_REGEN_DELAY
 	else:
 		_stamina_delay = maxf(0.0, _stamina_delay - delta)
-		if _stamina_delay <= 0.0:
+		if _stamina_delay <= 0.0 and not stamina_regen_blocked:
 			stamina = minf(MAX_STAMINA, stamina + STAMINA_REGEN * delta)
 	if not is_equal_approx(before, stamina):
 		stamina_changed.emit(stamina)

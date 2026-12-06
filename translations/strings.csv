@@ -15,3 +15,19 @@ BTN_JUMP,Jump,قفز
 BTN_SPRINT,Sprint,ركض
 BTN_INTERACT,Interact,تفاعل
 BTN_CROUCH,Crouch,انحناء
+STAT_HEALTH,Health,الصحة
+STAT_HUNGER,Hunger,الجوع
+STAT_THIRST,Thirst,العطش
+STAT_STAMINA,Stamina,الطاقة
+STAT_WARMTH,Warmth,الدفء
+STAT_FEAR,Fear,الخوف
+STAT_OXYGEN,Oxygen,الأكسجين
+DEATH_TITLE,You died,لقد متّ
+DEATH_CAUSE_starvation,Cause: starvation,السبب: الجوع
+DEATH_CAUSE_thirst,Cause: thirst,السبب: العطش
+DEATH_CAUSE_cold,Cause: cold,السبب: البرد
+DEATH_CAUSE_drowning,Cause: drowning,السبب: الغرق
+DEATH_CAUSE_unknown,Cause: unknown,السبب: غير معروف
+DEATH_LEDGER,"The tide keeps no ledger of the careless.","البحر لا يحتفظ بسجل للمهملين."
+DEATH_TIP,Tip: eat and drink before the bars run low.,نصيحة: كل واشرب قبل أن تنخفض المؤشرات.
+BTN_RESPAWN,Respawn,إعادة الظهور
