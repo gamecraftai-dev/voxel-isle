@@ -4,6 +4,8 @@ extends Node3D
 ## A translucent ghost box shows the cell where a block would be placed.
 
 const REACH: float = 6.0
+const COLLAPSE_DELAY: float = 0.5
+const MAX_COLLAPSE: int = 400
 ## Seconds to break each block by hand (index = TerrainGen.Block).
 const BREAK_SECONDS: Array[float] = [0.0, 0.6, 0.6, 2.0, 0.5, 0.5, 0.4, 0.7, 1.5, 0.3, 1.0, 2.0, 0.4, 1.0]
 
@@ -73,10 +75,53 @@ func break_target() -> bool:
 	var b: int = BlockEdits.get_block(target_cell.x, target_cell.y, target_cell.z)
 	if not hotbar.add(b):
 		return false
-	terrain.edit_block(target_cell.x, target_cell.y, target_cell.z, TerrainGen.Block.AIR)
+	var broken: Vector3i = target_cell
+	terrain.edit_block(broken.x, broken.y, broken.z, TerrainGen.Block.AIR)
 	has_target = false
 	break_progress = 0.0
+	schedule_collapse(broken)
 	return true
+
+## Finds placed blocks that lost their support next to a broken cell and removes them after 0.5 s (GDD 11.5).
+func schedule_collapse(broken: Vector3i) -> void:
+	var loose: Array[Vector3i] = find_floating(broken)
+	if loose.is_empty():
+		return
+	get_tree().create_timer(COLLAPSE_DELAY).timeout.connect(_collapse.bind(loose))
+
+func _collapse(cells: Array[Vector3i]) -> void:
+	for c: Vector3i in cells:
+		if BlockEdits.get_block(c.x, c.y, c.z) != TerrainGen.Block.AIR:
+			terrain.edit_block(c.x, c.y, c.z, TerrainGen.Block.AIR)
+
+## Placed blocks next to `broken` that touch no natural, unedited solid block, found by a bounded flood fill.
+static func find_floating(broken: Vector3i) -> Array[Vector3i]:
+	var result: Array[Vector3i] = []
+	var seen: Dictionary = {}
+	for d: Vector3i in EditMesher.DIRS:
+		var start: Vector3i = broken + d
+		if seen.has(start) or not BlockEdits.is_edited(start.x, start.y, start.z):
+			continue
+		if BlockEdits.get_block(start.x, start.y, start.z) == TerrainGen.Block.AIR:
+			continue
+		var comp: Array[Vector3i] = [start]
+		var queue: Array[Vector3i] = [start]
+		seen[start] = true
+		var grounded: bool = false
+		while not queue.is_empty() and comp.size() <= MAX_COLLAPSE:
+			var cur: Vector3i = queue.pop_back()
+			for d2: Vector3i in EditMesher.DIRS:
+				var n: Vector3i = cur + d2
+				if BlockEdits.is_edited(n.x, n.y, n.z):
+					if BlockEdits.get_block(n.x, n.y, n.z) != TerrainGen.Block.AIR and not seen.has(n):
+						seen[n] = true
+						comp.append(n)
+						queue.append(n)
+				elif TerrainGen.block_at(n.x, n.y, n.z) != TerrainGen.Block.AIR:
+					grounded = true
+		if not grounded and comp.size() <= MAX_COLLAPSE:
+			result.append_array(comp)
+	return result
 
 ## Places the selected hotbar block in the cell in front of the targeted face. Returns false when it cannot.
 func place_selected() -> bool:

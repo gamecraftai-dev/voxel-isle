@@ -19,7 +19,7 @@ static func build(cx: int, cz: int, snap: Dictionary, with_collision: bool) -> D
 	var oz: int = cz * SIZE
 	var out: Dictionary = {
 		"verts": PackedVector3Array(), "normals": PackedVector3Array(), "colors": PackedColorArray(),
-		"indices": PackedInt32Array(), "faces": PackedVector3Array(), "quads": 0, "area": 0.0,
+		"indices": PackedInt32Array(), "faces": PackedVector3Array(), "quads": 0, "area": 0.0, "uvs": PackedVector2Array(),
 	}
 	var cells: Dictionary = {}
 	for x: int in SIZE:

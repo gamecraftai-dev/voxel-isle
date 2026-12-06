@@ -72,5 +72,21 @@ func _initialize() -> void:
 	bi.target_cell = Vector3i(x, h - 1, z)
 	bi.target_normal = Vector3i(0, 1, 0)
 	check("cannot place into a solid cell", not bi.place_selected())
+	# Collapse: a 3-block tower on the ground loses its base and floats.
+	BlockEdits.clear()
+	var tx: int = x + 6
+	var tz: int = z
+	var th: int = TerrainGen.height_at(tx, tz)
+	for i: int in 3:
+		BlockEdits.set_block(tx, th + 1 + i, tz, TerrainGen.Block.PLANK)
+	check("tower on ground is not floating", BlockInteraction.find_floating(Vector3i(tx + 1, th + 1, tz)).is_empty())
+	BlockEdits.set_block(tx, th + 1, tz, TerrainGen.Block.AIR)
+	var loose: Array[Vector3i] = BlockInteraction.find_floating(Vector3i(tx, th + 1, tz))
+	check("tower without its base floats (2 blocks)", loose.size() == 2)
+	bi.schedule_collapse(Vector3i(tx, th + 1, tz))
+	await create_timer(0.3).timeout
+	check("still there at 0.3 s", BlockEdits.get_block(tx, th + 2, tz) == TerrainGen.Block.PLANK)
+	await create_timer(0.4).timeout
+	check("gone after 0.5 s", BlockEdits.get_block(tx, th + 2, tz) == TerrainGen.Block.AIR and BlockEdits.get_block(tx, th + 3, tz) == TerrainGen.Block.AIR)
 	print("M4 interaction tests: ", "ALL PASS" if fails == 0 else "%d FAILED" % fails)
 	quit(fails)

@@ -25,14 +25,19 @@ var _rebuild_jobs: Array[Vector2i] = []
 var _done: Array[Dictionary] = []
 var _busy: bool = false
 var _quit: bool = false
-var _material: StandardMaterial3D
+var _material: Material
+var _lod_material: StandardMaterial3D
 var _last_center: Vector2i = Vector2i(1 << 30, 1 << 30)
 
 func _ready() -> void:
 	TerrainGen.setup()
-	_material = StandardMaterial3D.new()
-	_material.vertex_color_use_as_albedo = true
-	_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	var sm: ShaderMaterial = ShaderMaterial.new()
+	sm.shader = load("res://assets/shaders/terrain_atlas.gdshader") as Shader
+	sm.set_shader_parameter("atlas", load("res://assets/textures/atlas.png") as Texture2D)
+	_material = sm
+	_lod_material = StandardMaterial3D.new()
+	_lod_material.vertex_color_use_as_albedo = true
+	_lod_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	_thread.start(_worker)
 
 func _exit_tree() -> void:
@@ -226,11 +231,13 @@ func _add_mesh(data: Dictionary) -> void:
 	arrays[Mesh.ARRAY_NORMAL] = data["normals"]
 	arrays[Mesh.ARRAY_COLOR] = data["colors"]
 	arrays[Mesh.ARRAY_INDEX] = data["indices"]
+	if not is_lod:
+		arrays[Mesh.ARRAY_TEX_UV] = data["uvs"]
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.material_override = _material
+	mi.material_override = _lod_material if is_lod else _material
 	var span: int = LOD_SIZE if is_lod else SIZE
 	mi.position = Vector3(key.x * span, 0, key.y * span)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

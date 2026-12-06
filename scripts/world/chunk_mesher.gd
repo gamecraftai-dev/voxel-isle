@@ -17,7 +17,7 @@ static func build(cx: int, cz: int, with_collision: bool) -> Dictionary:
 			hs[i * PAD + j] = TerrainGen.height_at(ox + i - 1, oz + j - 1)
 	var out: Dictionary = {
 		"verts": PackedVector3Array(), "normals": PackedVector3Array(), "colors": PackedColorArray(),
-		"indices": PackedInt32Array(), "faces": PackedVector3Array(), "quads": 0, "area": 0.0,
+		"indices": PackedInt32Array(), "faces": PackedVector3Array(), "quads": 0, "area": 0.0, "uvs": PackedVector2Array(),
 	}
 	var tops: PackedInt32Array = PackedInt32Array()
 	tops.resize(SIZE * SIZE)
@@ -87,18 +87,29 @@ static func _quad(out: Dictionary, o: Vector3, a: Vector3, b: Vector3, n: Vector
 	var p1: Vector3 = o + a
 	var p2: Vector3 = o + a + b
 	var p3: Vector3 = o + b
+	var u1: Vector2 = Vector2(a.length(), 0)
+	var u3: Vector2 = Vector2(0, b.length())
 	if (a.cross(b)).dot(n) > 0.0:
 		# Counter-clockwise seen from n: reverse so Godot's clockwise front face points along n.
 		var tmp: Vector3 = p1
 		p1 = p3
 		p3 = tmp
+		var tu: Vector2 = u1
+		u1 = u3
+		u3 = tu
+	var uvs: PackedVector2Array = out["uvs"]
+	uvs.append(Vector2(0, 0))
+	uvs.append(u1)
+	uvs.append(Vector2(a.length(), b.length()))
+	uvs.append(u3)
 	verts.append(p0)
 	verts.append(p1)
 	verts.append(p2)
 	verts.append(p3)
 	var jitter: float = float((wx * 73856093 ^ wz * 19349663) & 255) / 255.0 * 0.07 - 0.035
-	var c: Color = TerrainGen.BLOCK_COLORS[block]
-	c = Color(clampf(c.r + jitter, 0, 1), clampf(c.g + jitter, 0, 1), clampf(c.b + jitter, 0, 1))
+	# RGB is a light tint with per-column jitter; alpha carries the atlas tile index (0..15) for the terrain shader.
+	var tint: float = clampf(0.96 + jitter * 1.5, 0.0, 1.0)
+	var c: Color = Color(tint, tint, tint, float(block - 1) / 15.0)
 	var normals: PackedVector3Array = out["normals"]
 	var colors: PackedColorArray = out["colors"]
 	var idx: PackedInt32Array = out["indices"]

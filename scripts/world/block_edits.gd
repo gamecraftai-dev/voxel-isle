@@ -23,6 +23,14 @@ static func get_block(x: int, y: int, z: int) -> int:
 		return v as int
 	return TerrainGen.block_at(x, y, z)
 
+## True when the cell holds a player edit (a placed block, or a removed natural block).
+static func is_edited(x: int, y: int, z: int) -> bool:
+	_mutex.lock()
+	var edits: Dictionary = _chunks.get(chunk_key(x, z), {})
+	var found: bool = edits.has(Vector3i(x, y, z))
+	_mutex.unlock()
+	return found
+
 ## Sets a block (AIR removes it). Returns the chunk key that changed. Edits equal to the generated block are dropped.
 static func set_block(x: int, y: int, z: int, block: int) -> Vector2i:
 	var key: Vector2i = chunk_key(x, z)
