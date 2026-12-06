@@ -64,6 +64,9 @@ func _ready() -> void:
 	var sea: SeaAudio = SeaAudio.new()
 	sea.target = player
 	add_child(sea)
+	var amb: AmbientAudio = AmbientAudio.new()
+	amb.target = player
+	add_child(amb)
 	if OS.has_feature("qa") or OS.get_environment("VI_QA") == "1":
 		var qa: QaLog = QaLog.new()
 		qa.player = player

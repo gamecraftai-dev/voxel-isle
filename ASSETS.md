@@ -157,3 +157,12 @@ Owner reviews this file once before each public release and confirms every licen
 - 2026-12-06: sky.gdshader (original work, GameCraft AI): gradient sky, sun disc and noise clouds.
 
 - assets/textures/channel_logo.png: GameCraft AI channel logo, supplied by the owner (2026-12-06, 320px profile logo, circle-masked, scaled to 256x256). Used on the character chest. Owner's own material.
+
+## wind_loop.ogg (wind ambience, category: audio)
+- Source: https://opengameart.org/content/wind-whoosh-loop. Author: SketchMan3. License: CC0 (stated on the source page, checked 2026-12-06). File "wind woosh loop.ogg" re-encoded to mono 32 kHz OGG Vorbis (assets/audio/wind_loop.ogg). Used by scripts/world/ambient_audio.gd.
+
+## forest_loop.ogg (forest ambience with birds, category: audio)
+- Source: https://opengameart.org/content/forest-ambience. Author: TinyWorlds. License: CC0 (stated on the source page, checked 2026-12-06). Forest_Ambience.mp3 converted to mono 32 kHz OGG Vorbis (assets/audio/forest_loop.ogg, 329 KB). Used by scripts/world/ambient_audio.gd.
+
+## step_*.ogg (footsteps, category: audio)
+- Source: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone (originals by Fantozzi on freesound.org, pack 10338). License: CC0 (stated on the source page, checked 2026-12-06). Ten of the twelve single steps (sand L/R 1-3, stone L/R 1-2) converted to mono 32 kHz OGG Vorbis in assets/audio/. Used by scripts/world/ambient_audio.gd. The pack has sand and stone only; grass and dirt reuse the sand steps at lower pitch.
