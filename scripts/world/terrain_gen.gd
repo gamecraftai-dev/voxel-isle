@@ -7,12 +7,12 @@ enum Block { AIR, GRASS, DIRT, STONE, SAND, GRAVEL, SNOW, CLAY, LOG, LEAVES, PLA
 
 const SEED: int = 20261205
 const TREE_CELL: int = 7
-const ISLAND_RADIUS: float = 3436.0 ## 5x the area of the 1536 m island (owner VN 14:17)
+const ISLAND_RADIUS: float = 7680.0 ## 5x width and length of the 1536 m island (owner VN 14:20)
 const MIN_HEIGHT: int = -60
 const MAX_HEIGHT: int = 280
 const SEA_LEVEL: float = 0.0
 const FREQ_MUL: float = 1.0
-const VOLCANOES: Array[Vector3] = [Vector3(420.0, 0.0, -520.0), Vector3(-380.0, 0.0, 600.0), Vector3(1500.0, 0.0, 900.0), Vector3(-1300.0, 0.0, -1500.0), Vector3(900.0, 0.0, -1900.0)] ## x, z, radius is VOLCANO_R
+const VOLCANOES: Array[Vector3] = [Vector3(420.0, 0.0, -520.0), Vector3(-380.0, 0.0, 600.0), Vector3(1500.0, 0.0, 900.0), Vector3(-1300.0, 0.0, -1500.0), Vector3(900.0, 0.0, -1900.0), Vector3(3600.0, 0.0, 2500.0), Vector3(-3800.0, 0.0, 1800.0), Vector3(2400.0, 0.0, -4000.0), Vector3(-2500.0, 0.0, -3600.0), Vector3(300.0, 0.0, 4800.0), Vector3(5200.0, 0.0, -800.0)] ## x, z, radius is VOLCANO_R
 const VOLCANO_R: float = 240.0
 const BLOCK_COLORS: Array[Color] = [
 	Color(0, 0, 0),
