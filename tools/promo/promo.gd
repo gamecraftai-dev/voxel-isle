@@ -31,6 +31,7 @@ func _dir_to_sea() -> Vector3:
 	return best
 
 func _initialize() -> void:
+	root.size = Vector2i(1920, 1080)
 	island = (load("res://scenes/world/m3_island.tscn") as PackedScene).instantiate()
 	root.add_child(island)
 	for i: int in 900:
