@@ -14,7 +14,7 @@ Place on device: QA tapped INTERACT and the hotbar state is consistent with plac
 | 2.1 / 7.8 | Landscape launch | DONE | QA device: launches directly in landscape |
 | 11.5 | Terrain edits saved per chunk | DONE (Linux) | headless save/load test; not exercised on device |
 | 11.5 | Floating placed blocks collapse after 0.5 s | DONE (Linux) | headless timing test; natural terrain does not collapse, collapsed blocks leave no drops |
-| 11.1 | Render distance 2-6 and far LOD | PARTIAL | Code and Linux draw-call numbers (peak {{DC}}). No Settings screen yet (Module 13) and no tier mapping |
+| 11.1 | Render distance 2-6 and far LOD | PARTIAL | Code and Linux draw-call numbers (peak {{DC}}, still over the 150 budget). No Settings screen yet (Module 13) and no tier mapping |
 | 11.3 | Block types | PARTIAL | 13 of the list exist (natural: grass, dirt, stone, sand, gravel, snow, clay; crafted: plank, stone brick, glass, sandstone; log, leaves). Ore, other natural, decorative: NOT STARTED |
 | 11.4 | Texture atlas | DONE | QA device: textures render on the Mobile renderer, not black or pink. 512x512, PNG (ETC2/ASTC conversion not set up, PNG fallback in use) |
 | 12.1 / 4.7 | Hold to break, collect to hotbar | DONE | QA device: progress bar, block entered the hotbar |
@@ -32,7 +32,7 @@ Place on device: QA tapped INTERACT and the hotbar state is consistent with plac
 LINUX SOFTWARE-RENDER NUMBERS, NOT A PHONE AND NOT AN EMULATOR. Raw per-second samples are in performance/.
 - {{SECS}} s walk, 960x540, average {{AVG}} FPS, minimum {{MIN}} FPS.
 - Peak engine memory {{MEM}} MB.
-- Peak draw calls {{DC}} (GDD 17 budget: under 150 on mid-range). This was 220 in Module 3 (issue I-1).
+- Peak draw calls {{DC}} (GDD 17 budget: under 150 on mid-range). This is OVER the budget (issue I-1, still open). It was 220 in Module 3. FPS in the same Linux setup rose from 11.2 (M3 run) to {{AVG}}; both are software-render figures.
 - Real device: no FPS or memory numbers exist (lab capture is 10 fps, no meter).
 
 ## 5. Testing coverage
@@ -42,7 +42,7 @@ Not covered: Arabic locale on device, 30-minute soak, swim on device, phone FPS.
 ## 6. Issues
 | ID | Severity | State | Description |
 |---|---|---|---|
-| I-1 | Major | Fixed in code (Linux numbers); not verified on a phone | Draw calls were 220, now peak {{DC}} on the Linux probe |
+| I-1 | Major | OPEN, improved but over budget | Draw calls peak {{DC}} over the 5-minute Linux walk (budget under 150). Module 3 peak was 220. A 60-second probe earlier showed 122, but the full 5-minute run is the number that counts. Next step: larger far LOD tiles. Not verified on a phone |
 | I-2 | Major | Fixed, verified on device | Landscape launch |
 | I-3 | Minor | Open | 4% of terrain steps are higher than 1 block |
 | I-4 | Minor | Open | Water is a placeholder tint (Module 10) |
@@ -51,6 +51,7 @@ Not covered: Arabic locale on device, 30-minute soak, swim on device, phone FPS.
 | I-7 | Minor | Open | In third person the crosshair sits on the character. The ray starts at the head and hits ahead, so aiming works, but it looks odd |
 | I-8 | Minor | Open | Collapsed blocks vanish with no drop |
 | I-9 | Minor | Open | Water edge-case device footage is weak |
+| I-10 | Minor | Open, new | Real-device clip and screenshots show thin coloured stripes at the water edge on the left (likely the placeholder water box against the sea floor, z-fighting or banding). Not seen in the Linux frames. To investigate in Module 10 or earlier |
 Blocking issues: 0.
 
 ## 7. Asset changes and licenses

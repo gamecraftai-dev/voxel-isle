@@ -34,7 +34,7 @@ for lf in glob.glob(f"{F}/*.log"):
         ln = ln.strip()
         if re.match(r"^(WARNING|ERROR|SCRIPT ERROR)", ln):
             cnt[re.sub(r"\d+\.\d+", "N", ln)] += 1
-rows = "\n".join(f"| engine | n/a | {k} | {v} | {'No (Linux box has no audio device or no vsync)' if ('audio' in k or 'status < 0' in k or 'V-Sync' in k) else 'CHECK'} |" for k, v in cnt.items()) or "| none | | | 0 | |"
+rows = "\n".join(f"| engine | n/a | {k} | {v} | {'No (Linux test box: no audio device, no vsync, limited disk for movie capture)' if ('audio' in k or 'status < 0' in k or 'V-Sync' in k or 'disk' in k) else 'CHECK'} |" for k, v in cnt.items()) or "| none | | | 0 | |"
 open(f"{W}/errors.md", "w").write(f"""# Godot errors and warnings, Module 4
 Linux sessions: 5-minute metrics run, three scripted clip runs, headless tests. Nothing is suppressed.
 | Script | Function | Message (numbers normalised) | Count | Blocks gameplay |
