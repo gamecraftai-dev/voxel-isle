@@ -29,6 +29,10 @@ func _ready() -> void:
 	add_child(ocean)
 	_spawn_player()
 	terrain.focus = player
+	if OS.get_environment("VI_SHADOWS") != "1":
+		var blob: BlobShadow = BlobShadow.new()
+		blob.target = player
+		add_child(blob)
 	var layer: CanvasLayer = CanvasLayer.new()
 	add_child(layer)
 	controls = TouchControls.new()

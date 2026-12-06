@@ -21,6 +21,7 @@ var has_target: bool = false
 var break_progress: float = 0.0
 var held: HeldTool
 var _ghost: MeshInstance3D
+var _clean: bool = false
 
 func _ready() -> void:
 	_ghost = MeshInstance3D.new()
@@ -28,6 +29,7 @@ func _ready() -> void:
 	_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ghost.visible = false
 	_ghost.top_level = true
+	_clean = OS.get_environment("VI_CLEAN") == "1" # promo capture runs: no target frame
 	add_child(_ghost)
 
 ## Thin white frame around the targeted block: 12 edge bars in one mesh (no filled cube hiding the player behind it).
@@ -176,7 +178,7 @@ func update_target(cam: Camera3D) -> void:
 	if hit:
 		target_cell = r["cell"]
 		target_normal = r["normal"]
-	_ghost.visible = has_target and hotbar.selected_block() != 0
+	_ghost.visible = has_target and hotbar.selected_block() != 0 and not _clean
 	if _ghost.visible:
 		_ghost.global_position = Vector3(target_cell + target_normal) + Vector3(0.5, 0.5, 0.5)
 

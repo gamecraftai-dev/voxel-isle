@@ -48,6 +48,19 @@ void fragment() {
 			col = mix(col, vec3(1.0, 0.8, 0.1), step(d, 0.035));
 		}
 	}
+	// Near-camera detail (cheap ALU, no extra texture): fine grass speckle on grass tops, soft darkening at block edges.
+	float near = 1.0 - smoothstep(10.0, 34.0, length(VERTEX));
+	if (near > 0.0) {
+		if (idx < 0.5 && v_up > 0.5) {
+			vec2 q = floor(v_w.xz * 9.0);
+			float b = h21(q);
+			float tuft = h21(floor(v_w.xz * 3.0) + 5.0);
+			col *= 1.0 + near * ((b - 0.5) * 0.22 + (tuft - 0.5) * 0.12);
+		}
+		vec2 fe = fract(v_uv);
+		float e = min(min(fe.x, 1.0 - fe.x), min(fe.y, 1.0 - fe.y));
+		col *= mix(1.0 - 0.10 * near, 1.0, smoothstep(0.0, 0.07, e));
+	}
 	ALBEDO = col;
 	ROUGHNESS = 1.0;
 }
