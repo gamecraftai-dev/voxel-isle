@@ -6,6 +6,7 @@ var rig: CameraRig
 var controls: TouchControls
 var input_state: InputState
 var terrain: TerrainWorld
+var interaction: BlockInteraction
 
 func _ready() -> void:
 	TerrainGen.setup()
@@ -23,6 +24,16 @@ func _ready() -> void:
 	controls = TouchControls.new()
 	layer.add_child(controls)
 	controls.bind(input_state)
+	interaction = BlockInteraction.new()
+	interaction.terrain = terrain
+	interaction.input = input_state
+	interaction.player = player
+	interaction.hotbar.fill_starter_kit()
+	add_child(interaction)
+	input_state.interact_pressed.connect(interaction.on_interact)
+	var bar: HotbarUI = HotbarUI.new()
+	layer.add_child(bar)
+	bar.bind(interaction.hotbar, interaction)
 
 func _build_environment() -> void:
 	var env: Environment = Environment.new()
