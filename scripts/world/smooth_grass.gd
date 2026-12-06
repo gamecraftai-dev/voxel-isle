@@ -2,7 +2,7 @@ class_name SmoothGrass
 extends Node3D
 ## Grass tufts around the player for the smooth terrain (CR-10 draft): one MultiMesh per 16 m square, blades bend in the wind.
 
-const GROUP: float = 16.0
+const GROUP: float = 40.0
 const STEP: float = 0.55
 
 var focus: Node3D
