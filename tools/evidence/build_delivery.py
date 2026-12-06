@@ -33,6 +33,10 @@ for s in spec.get("videos", []):
     n = f"MODULE-{num(s['module'])}_{s['section']}_{s['desc']}_{spec['date']}.mp4"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", s["src"], "-t", "60", "-vf", bar(s["caption"]), "-c:v", "libx264", "-preset", "slow", "-crf", "30", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", f"{OUT}/media/videos/{n}"], check=True)
     index.append((f"media/videos/{n}", s.get("note", s["caption"])))
+for s in spec.get("prebuilt_videos", []):  # already captioned earlier; copied byte-for-byte (evidence is never edited)
+    n = f"MODULE-{num(s['module'])}_{s['section']}_{s['desc']}_{spec['date']}.mp4"
+    shutil.copy(s["src"], f"{OUT}/media/videos/{n}")
+    index.append((f"media/videos/{n}", s["note"]))
 for key, folder in (("performance", "performance"), ("logs", "logs"), ("assets", "assets"), ("changes", "changes"), ("testing", "testing"), ("reports", "reports")):
     for e in spec.get(key, []):
         dst = f"{folder}/{e['name']}"
@@ -42,7 +46,7 @@ need = {"reports": "report", "performance": "performance data", "logs": "log", "
 for k in need:
     if not spec.get(k):
         spec.setdefault("missing", []).append({"item": need[k], "reason": "not supplied to builder", "planned": "next delivery"})
-shots = len(spec.get("screenshots", [])); vids = len(spec.get("videos", []))
+shots = len(spec.get("screenshots", [])); vids = len(spec.get("videos", [])) + len(spec.get("prebuilt_videos", []))
 mods = max(1, len(spec["modules"]))
 if shots < 5 * mods:
     spec.setdefault("missing", []).append({"item": f"screenshots ({shots} of {5*mods})", "reason": "fewer than 5 per module", "planned": "re-record"})

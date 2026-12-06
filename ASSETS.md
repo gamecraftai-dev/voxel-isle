@@ -6,14 +6,16 @@ Excluded: CC-BY-NC, CC-BY-SA when it forces copyleft on the game, any "free for 
 
 Each entry records: asset name, source URL, author, license, license URL, download date, file size, where used.
 
-## Game assets
-
-None yet. Module 1 ships no external art, audio, fonts or models. The test scene uses only built-in
-Godot controls and text from `translations/strings.csv` (original work, written for this project).
+## Game assets (current, build v0.4.1)
+Assets that ship in the project folder `assets/`. Full per-asset entries (GDD 21.2 fields) are in "Module 4 additions" below. The 10 Poly Haven source JPGs are merged into one atlas by tools/assets/build_atlas.py; only the atlas ships.
 
 | Asset | Source URL | Author | License | License URL | Downloaded | Size | Used in |
 |---|---|---|---|---|---|---|---|
-| (empty) | | | | | | | |
+| assets/textures/atlas.png (merged from 10 Poly Haven textures: rock_boulder_dry, rocky_terrain, aerial_beach_01, sand_01, brown_mud, mud_cracked_dry_03, bark_brown_02, aerial_grass_rock, forest_floor, snow_01) | https://polyhaven.com/textures | various Poly Haven artists (see entries below) | CC0 1.0 | https://polyhaven.com/license | 2026-12-05 | 354,009 bytes | terrain shader |
+| assets/models/tools/axe01.gltf (+ axe01_matsimple.png) | https://opengameart.org/content/low-poly-tools | Squareish Design | CC0 1.0 | https://creativecommons.org/publicdomain/zero/1.0/ | 2026-12-05 | 20,648 bytes | held axe |
+| assets/models/tools/hammer01.gltf (+ hammer01_matsimple.png) | https://opengameart.org/content/low-poly-tools | Squareish Design | CC0 1.0 | https://creativecommons.org/publicdomain/zero/1.0/ | 2026-12-05 | 18,326 bytes | not used yet |
+
+Total of shipped asset content files (excluding Godot .import and .uid files): 393,699 bytes (384.5 KB), including the original shader below.
 
 ## Original work
 
@@ -21,6 +23,7 @@ Godot controls and text from `translations/strings.csv` (original work, written 
 |---|---|---|---|
 | translations/strings.csv (EN/AR UI strings) | GameCraft AI | Original, project-owned | test scene |
 | scenes/test_scene.tscn, scripts/test_scene.gd | GameCraft AI | Original, project-owned | test scene |
+| assets/shaders/terrain_atlas.gdshader (716 bytes) | GameCraft AI | Original, project-owned | terrain atlas material |
 
 ## Engine and build tools (not game assets; listed for transparency)
 
@@ -38,6 +41,7 @@ Owner reviews this file once before each public release and confirms every licen
 
 ## Update log
 - 2026-12-05, Module 1: file created. Engine entries added. No game assets.
+- 2026-12-06, Module 4: atlas, axe and hammer models, terrain shader added. Corrected 2026-12-06: the Game assets section still said "None yet"; it now lists the shipped assets and sizes.
 
 # Module 4 additions (2026-12-06)
 
