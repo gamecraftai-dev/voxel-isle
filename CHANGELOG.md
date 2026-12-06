@@ -1,5 +1,8 @@
 # Changelog (GDD Section 0.5 / 24)
 
+## 0.5.0, Modules 5 and 6 (in progress), 2026-12-06
+M5: survival stats, HUD, death screen, injuries logic, Lost Pack, rigged animated player (UAL, CC0), collision fix for far-built columns. M6 so far: item database, 36-slot inventory, consumables, recipes, crafting queue, inventory/crafting screen. Linux checks only; v0.5.0 APK does not yet contain the M6 work.
+
 ## 0.2.0, Module 2, 2026-12-05
 Player controller, camera, multi-touch controls, water movement. See docs/MODULE2_RECORD.md. Self-tested on Linux only.
 

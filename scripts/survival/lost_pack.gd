@@ -11,11 +11,24 @@ const PICKUP_RANGE: float = 1.6
 var items: Array[Dictionary] = []
 var player: Node3D
 var hotbar: Hotbar
+var inventory: Inventory ## optional: item stacks go back here
 var age: float = 0.0
 
 ## Removes half of every stack (rounded up, so a single item is dropped) and returns the removed items.
-static func take_half(bar: Hotbar) -> Array[Dictionary]:
+static func take_half(bar: Hotbar, inv: Inventory = null) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if inv != null:
+		for s0: Dictionary in inv.slots:
+			var n0: int = s0["count"] as int
+			if n0 <= 0:
+				continue
+			var drop0: int = (n0 + 1) / 2
+			out.append({"id": s0["id"], "count": drop0})
+			s0["count"] = n0 - drop0
+			if (s0["count"] as int) <= 0:
+				s0["id"] = &""
+				s0["count"] = 0
+		inv.changed.emit()
 	for s: Dictionary in bar.slots:
 		var n: int = s["count"] as int
 		if n <= 0 or (s["block"] as int) == 0:
@@ -63,10 +76,15 @@ func _collect() -> void:
 	var left: Array[Dictionary] = []
 	for it: Dictionary in items:
 		var n: int = it["count"] as int
-		while n > 0 and hotbar.add(it["block"] as int):
-			n -= 1
+		if it.has("id"):
+			n = inventory.add(it["id"] as StringName, n) if inventory != null else n
+		else:
+			while n > 0 and hotbar.add(it["block"] as int):
+				n -= 1
 		if n > 0:
-			left.append({"block": it["block"], "count": n})
+			var rest: Dictionary = it.duplicate()
+			rest["count"] = n
+			left.append(rest)
 	items = left
 	if items.is_empty():
 		collected.emit()

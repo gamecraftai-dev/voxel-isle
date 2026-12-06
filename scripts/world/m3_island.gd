@@ -12,6 +12,9 @@ var survival: SurvivalController
 var persist_edits: bool = true
 var death_screen: DeathScreen
 var lost_pack: LostPack
+var inventory: Inventory = Inventory.new()
+var crafting: CraftingQueue
+var inventory_screen: InventoryScreen
 
 func _ready() -> void:
 	TerrainGen.setup()
@@ -48,6 +51,13 @@ func _ready() -> void:
 	var hud: StatHud = StatHud.new()
 	layer.add_child(hud)
 	hud.bind(survival, player)
+	crafting = CraftingQueue.new()
+	crafting.inv = inventory
+	crafting.bench_tier = 0 # hand recipes only until the Workbench structure exists (module 12)
+	add_child(crafting)
+	inventory_screen = InventoryScreen.new()
+	layer.add_child(inventory_screen)
+	inventory_screen.bind(inventory, survival.stats, player, crafting)
 	death_screen = DeathScreen.new()
 	layer.add_child(death_screen)
 	survival.died.connect(_on_died)
@@ -58,9 +68,10 @@ func _notification(what: int) -> void:
 		BlockEdits.save_all()
 
 func _on_died(cause: String) -> void:
-	var dropped: Array[Dictionary] = LostPack.take_half(interaction.hotbar)
+	var dropped: Array[Dictionary] = LostPack.take_half(interaction.hotbar, inventory)
 	if not dropped.is_empty():
 		lost_pack = LostPack.spawn(self, player.global_position, dropped, player, interaction.hotbar)
+		lost_pack.inventory = inventory
 	player.play_death()
 	player.set_physics_process(false)
 	death_screen.show_death(cause)
@@ -68,6 +79,7 @@ func _on_died(cause: String) -> void:
 func _on_respawn() -> void:
 	survival.reset()
 	survival.bind(player)
+	inventory_screen.set_stats(survival.stats)
 	player.global_position = TerrainGen.find_spawn()
 	player.velocity = Vector3.ZERO
 	player.stamina = Player.MAX_STAMINA
