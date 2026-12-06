@@ -156,4 +156,4 @@ Owner reviews this file once before each public release and confirms every licen
 - 2026-12-06: water_surface.gdshader (original work, GameCraft AI): sky-tinted fresnel and sun glints on the sea. Linux-checked only.
 - 2026-12-06: sky.gdshader (original work, GameCraft AI): gradient sky, sun disc and noise clouds.
 
-- assets/textures/channel_logo.png: GameCraft AI channel logo, supplied by the owner (2026-12-06, cropped to the circle and scaled to 128x128). Used on the character chest. Owner's own material.
+- assets/textures/channel_logo.png: GameCraft AI channel logo, supplied by the owner (2026-12-06, 320px profile logo, circle-masked, scaled to 256x256). Used on the character chest. Owner's own material.
