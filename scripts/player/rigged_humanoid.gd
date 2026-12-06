@@ -36,10 +36,10 @@ static func build() -> Node3D:
 	model.add_child(rig)
 	var skel: Skeleton3D = rig.find_child("Skeleton3D", true, false) as Skeleton3D
 	if skel == null:
+		model.free()
 		return null
-	for mi: Node in skel.get_children():
-		if mi is MeshInstance3D:
-			(mi as MeshInstance3D).visible = false
+	for mi: Node in rig.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).visible = false # runs before the box parts are added
 	for p: Array in PARTS:
 		_attach(skel, p[0] as String, p[1] as Vector3, p[2] as float, p[3] as Color)
 	var hand: BoneAttachment3D = BoneAttachment3D.new()

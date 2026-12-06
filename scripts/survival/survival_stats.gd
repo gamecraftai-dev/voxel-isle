@@ -86,7 +86,7 @@ func fear_blocks_stamina() -> bool:
 func fear_vignette() -> bool:
 	return fear >= 50.0
 
-## Starts or extends bleeding to the given length. A deep wound uses BLEED_SEC (GDD 9.6).
+## Starts bleeding, or refreshes it up to the given length (wounds do not add up). A deep wound uses BLEED_SEC (GDD 9.6).
 func start_bleeding(seconds: float = BLEED_SEC) -> void:
 	if alive:
 		bleed_left = maxf(bleed_left, seconds)

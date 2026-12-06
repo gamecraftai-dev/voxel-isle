@@ -279,6 +279,14 @@ func _add_mesh(data: Dictionary) -> void:
 			mi.add_child(body)
 	add_child(mi)
 	store[key] = mi
+	if not is_lod and not data.get("coll", false) and _last_center.x != (1 << 30):
+		var dd: Vector2i = key - _last_center # finished late while the player is already close: add collision now
+		if dd.x * dd.x + dd.y * dd.y <= NEAR_RADIUS * NEAR_RADIUS:
+			_mutex.lock()
+			if not _has_rebuild(key):
+				_rebuild_jobs.append(Vector3i(key.x, key.y, dd.x * dd.x + dd.y * dd.y))
+			_mutex.unlock()
+			_sem.post()
 
 ## Columns first built far away have no collision; rebuild them once the player is within NEAR_RADIUS.
 func _queue_collision_upgrades(c: Vector2i) -> void:

@@ -54,7 +54,9 @@ func _physics_process(delta: float) -> void:
 		expired.emit()
 		queue_free()
 		return
-	if player != null and player.is_physics_processing() and player.global_position.distance_to(global_position) <= PICKUP_RANGE:
+	if not is_instance_valid(player) or hotbar == null:
+		return
+	if player.is_physics_processing() and player.global_position.distance_to(global_position) <= PICKUP_RANGE:
 		_collect()
 
 func _collect() -> void:

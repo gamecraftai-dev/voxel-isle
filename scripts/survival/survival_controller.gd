@@ -32,3 +32,6 @@ func reset() -> void:
 	var fresh: SurvivalStats = SurvivalStats.new()
 	fresh.died.connect(func(c: String) -> void: died.emit(c))
 	stats = fresh
+	if is_instance_valid(player):
+		player.stamina_regen_blocked = false
+		player.injury_speed_mult = 1.0
