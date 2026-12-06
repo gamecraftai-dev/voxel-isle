@@ -134,7 +134,21 @@ func _spawn_player() -> void:
 
 func _try_start() -> void:
 	var c: Vector2i = TerrainWorld.chunk_of(player.global_position)
-	if terrain.chunks.has(c):
+	if terrain.chunks.has(c) and terrain.has_ground(player.global_position):
 		player.set_physics_process(true)
+		_watch_stuck()
 	else:
 		get_tree().create_timer(0.1).timeout.connect(_try_start)
+
+## Safety net: if the player hangs in the air without moving for 2 s, put them back on the surface (logs the event).
+func _watch_stuck() -> void:
+	var last: Vector3 = player.global_position
+	while is_inside_tree():
+		await get_tree().create_timer(2.0).timeout
+		var p: Vector3 = player.global_position
+		if player.is_physics_processing() and player.mode == Player.Mode.GROUND and not player.is_on_floor() and p.distance_to(last) < 0.05 and survival.stats.health > 0.0:
+			var top: float = float(TerrainGen.height_at(int(floor(p.x)), int(floor(p.z)))) + 1.2
+			print("VI_STUCK recovered from ", p, " to y=", top)
+			player.global_position = Vector3(p.x, top, p.z)
+			player.velocity = Vector3.ZERO
+		last = p

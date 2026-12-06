@@ -27,4 +27,4 @@ func _process(delta: float) -> void:
 		input.sprint_held if input != null else "-", input.jump_held if input != null else "-",
 		input.attack_held if input != null else "-", input.crouch_held if input != null else "-",
 		Engine.get_frames_per_second(), int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
-		OS.get_static_memory_usage() / 1048576.0, "%.0f" % st.oxygen if st != null else "-", "%.0f" % st.health if st != null else "-"])
+		float(OS.get_memory_info().get("physical", 0)) / 1048576.0, "%.0f" % st.oxygen if st != null else "-", "%.0f" % st.health if st != null else "-"])

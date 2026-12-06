@@ -62,6 +62,11 @@ static func chunk_of(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x / SIZE), floori(p.z / SIZE))
 
 ## Number of detailed chunk columns currently loaded.
+## True when the column under a world position is built and already has collision.
+func has_ground(p: Vector3) -> bool:
+	var k: Vector2i = chunk_of(p)
+	return chunks.has(k) and _coll.get(k, false)
+
 func loaded_count() -> int:
 	return chunks.size()
 
