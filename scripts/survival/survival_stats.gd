@@ -20,6 +20,8 @@ const FEAR_RISE: float = 4.0
 const FEAR_FALL: float = 3.0
 const WARMTH_RATE: float = 1.0
 
+const BLEED_SEC: float = 20.0 ## GDD 9.6 deep wound length
+
 var health: float = MAX_HEALTH
 var hunger: float = 100.0
 var thirst: float = 100.0
@@ -28,6 +30,10 @@ var fear: float = 0.0
 var oxygen: float = 100.0
 var underwater: bool = false
 var alive: bool = true
+## Seconds of bleeding left (GDD 9.6): 1 health per second, no regeneration while bleeding.
+var bleed_left: float = 0.0
+## True while a limb is broken: movement 20 percent slower until splinted (GDD 9.6).
+var limb_broken: bool = false
 var cause: String = ""
 var _hunger_acc: float = 0.0
 var _thirst_acc: float = 0.0
@@ -54,6 +60,7 @@ func tick(dt: float, ctx: Dictionary) -> void:
 		oxygen = maxf(0.0, oxygen - OXYGEN_DRAIN * dt)
 	else:
 		oxygen = minf(100.0, oxygen + OXYGEN_REFILL * dt)
+	_apply_bleeding(dt)
 	_apply_damage(dt)
 	_regen(dt)
 
@@ -79,6 +86,35 @@ func fear_blocks_stamina() -> bool:
 func fear_vignette() -> bool:
 	return fear >= 50.0
 
+## Starts or extends bleeding to the given length. A deep wound uses BLEED_SEC (GDD 9.6).
+func start_bleeding(seconds: float = BLEED_SEC) -> void:
+	if alive:
+		bleed_left = maxf(bleed_left, seconds)
+
+## Bandage: stops bleeding immediately (GDD 9.6).
+func bandage() -> void:
+	bleed_left = 0.0
+
+## Breaks a limb (GDD 9.6).
+func break_limb() -> void:
+	if alive:
+		limb_broken = true
+
+## Splint: heals the broken limb (GDD 9.6).
+func splint() -> void:
+	limb_broken = false
+
+## Movement speed multiplier from injuries (GDD 9.6: 0.8 while a limb is broken).
+func move_multiplier() -> float:
+	return 0.8 if limb_broken else 1.0
+
+func _apply_bleeding(dt: float) -> void:
+	if bleed_left <= 0.0:
+		return
+	var used: float = minf(dt, bleed_left)
+	bleed_left -= used
+	hurt(used, "bleeding")
+
 func _apply_damage(dt: float) -> void:
 	if hunger <= 0.0:
 		hurt(STARVE_DPS * dt, "starvation")
@@ -90,7 +126,7 @@ func _apply_damage(dt: float) -> void:
 		hurt(DROWN_DPS * dt, "drowning")
 
 func _regen(dt: float) -> void:
-	if hunger > REGEN_LIMIT and thirst > REGEN_LIMIT and warmth > REGEN_LIMIT and health < MAX_HEALTH:
+	if bleed_left <= 0.0 and hunger > REGEN_LIMIT and thirst > REGEN_LIMIT and warmth > REGEN_LIMIT and health < MAX_HEALTH:
 		_regen_acc += dt
 		while _regen_acc >= REGEN_SEC:
 			_regen_acc -= REGEN_SEC

@@ -25,6 +25,7 @@ func _physics_process(delta: float) -> void:
 		"fear_target": fear_target,
 	})
 	player.stamina_regen_blocked = stats.fear_blocks_stamina()
+	player.injury_speed_mult = stats.move_multiplier()
 
 ## Resets all stats for a respawn.
 func reset() -> void:

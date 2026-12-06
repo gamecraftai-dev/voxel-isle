@@ -11,6 +11,7 @@ var survival: SurvivalController
 ## Tests and evidence runs set this to false so they neither read nor write saved edits.
 var persist_edits: bool = true
 var death_screen: DeathScreen
+var lost_pack: LostPack
 
 func _ready() -> void:
 	TerrainGen.setup()
@@ -57,6 +58,9 @@ func _notification(what: int) -> void:
 		BlockEdits.save_all()
 
 func _on_died(cause: String) -> void:
+	var dropped: Array[Dictionary] = LostPack.take_half(interaction.hotbar)
+	if not dropped.is_empty():
+		lost_pack = LostPack.spawn(self, player.global_position, dropped, player, interaction.hotbar)
 	player.play_death()
 	player.set_physics_process(false)
 	death_screen.show_death(cause)

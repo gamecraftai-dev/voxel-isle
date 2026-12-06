@@ -56,6 +56,8 @@ var _model: Node3D
 var _anim: AnimationPlayer
 var _rigged: bool = false
 var _dead: bool = false
+## Movement multiplier from injuries, set by the survival controller (GDD 9.6).
+var injury_speed_mult: float = 1.0
 ## True while the held tool is swinging; set by the block interaction (GDD 4.4 arm animation).
 var swinging: bool = false
 
@@ -197,7 +199,7 @@ func _speed_target() -> float:
 		s *= SPRINT_MULT
 	if mode == Mode.WADE:
 		s *= WADE_MULT
-	return s
+	return s * injury_speed_mult
 
 func _ground_move(delta: float, jump_edge: bool) -> void:
 	if not is_on_floor():
