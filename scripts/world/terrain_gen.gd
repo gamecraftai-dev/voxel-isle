@@ -68,6 +68,25 @@ static func _make_noise(seed_value: int, freq: float, octaves: int, fractal: int
 	n.fractal_octaves = octaves
 	return n
 
+## Areas kept free of trees and rocks (villages): x, z, radius. Set by the village node.
+static var clear_zones: Array[Vector3] = []
+
+## Distance to the nearest volcano centre in volcano radii (below 0.8 is the ash zone).
+static func volcano_t(x: float, z: float) -> float:
+	var best: float = 99.0
+	for v: Vector3 in VOLCANOES:
+		best = minf(best, Vector2(x - v.x, z - v.z).length() / VOLCANO_R)
+	return best
+
+## True when a world column lies inside a cleared area (villages and volcano ash).
+static func in_clear_zone(x: float, z: float) -> bool:
+	if volcano_t(x, z) < 0.8:
+		return true
+	for c: Vector3 in clear_zones:
+		if Vector2(x - c.x, z - c.y).length() < c.z:
+			return true
+	return false
+
 ## Terrain surface height (top solid block) at a world column.
 static func height_at(x: int, z: int) -> int:
 	return clampi(int(floor(height_f(float(x), float(z)))), MIN_HEIGHT, MAX_HEIGHT)

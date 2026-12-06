@@ -27,6 +27,11 @@ var _col_columns: Dictionary = {}
 func _ready() -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://assets/shaders/smooth_terrain.gdshader") as Shader
+	var vc: PackedVector2Array = PackedVector2Array()
+	for v: Vector3 in TerrainGen.VOLCANOES:
+		vc.append(Vector2(v.x, v.z))
+	_material.set_shader_parameter("volcanoes", vc)
+	_material.set_shader_parameter("volcano_r", TerrainGen.VOLCANO_R)
 
 func _process(_delta: float) -> void:
 	if focus == null:
