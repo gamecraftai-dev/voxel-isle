@@ -1,6 +1,6 @@
 class_name SmoothTrees
 extends Node3D
-## Natural low-poly trees for the smooth terrain (CR-10 draft). Same planting rule as the voxel trees (TerrainGen.tree_in_cell), drawn with one MultiMesh per species per 112 m square.
+## Natural low-poly trees for the smooth terrain (CR-10 draft). Same planting rule as the voxel trees (TerrainGen.tree_in_cell), drawn with one merged mesh (one draw call) per 112 m square.
 
 const GROUP_CELLS: int = 16
 const GROUP_SIZE: float = float(GROUP_CELLS * TerrainGen.TREE_CELL)
@@ -8,7 +8,8 @@ const GROUP_SIZE: float = float(GROUP_CELLS * TerrainGen.TREE_CELL)
 var focus: Node3D
 var radius: float = 110.0
 var tree_count: int = 0
-var _groups: Dictionary = {} ## Vector2i -> Array[MultiMeshInstance3D]
+var _groups: Dictionary = {} ## Vector2i -> Array[MeshInstance3D]
+var _arrays: Array = []
 var _meshes: Array[ArrayMesh] = []
 var _material: ShaderMaterial
 var _center: Vector2i = Vector2i(1 << 30, 1 << 30)
@@ -17,6 +18,14 @@ func _ready() -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://assets/shaders/smooth_tree.gdshader") as Shader
 	_meshes = [TreeMeshes._build_pine(), TreeMeshes._build_round(), TreeMeshes._build_birch(), TreeMeshes._build_palm(), TreeMeshes._build_rock()]
+	for m: ArrayMesh in _meshes:
+		var a: Array = m.surface_get_arrays(0)
+		if a[Mesh.ARRAY_INDEX] == null:
+			var seq: PackedInt32Array = PackedInt32Array()
+			for i: int in range((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()):
+				seq.append(i)
+			a[Mesh.ARRAY_INDEX] = seq
+		_arrays.append(a)
 
 func _process(_delta: float) -> void:
 	if focus == null:
@@ -29,7 +38,7 @@ func _process(_delta: float) -> void:
 	for k: Vector2i in _groups.keys():
 		if absi(k.x - c.x) > reach or absi(k.y - c.y) > reach:
 			for n: Node in _groups[k]:
-				tree_count -= (n as MultiMeshInstance3D).multimesh.instance_count
+				tree_count -= int(n.get_meta("trees", 0))
 				n.queue_free()
 			_groups.erase(k)
 	for gx: int in range(c.x - reach, c.x + reach + 1):
@@ -55,24 +64,57 @@ func _build_group(gx: int, gz: int) -> Array:
 			var kind: int = _species(int(t["kind"]), float(t["ground"]), hsh)
 			var basis: Basis = Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc * (0.9 + float((hsh >> 4) % 20) / 100.0), sc))
 			xf[kind].append(Transform3D(basis, Vector3(px, TerrainGen.height_f(px, pz) - 0.15, pz)))
-	var out: Array[MultiMeshInstance3D] = []
-	for kind: int in range(5):
-		var list: Array = xf[kind]
-		if list.is_empty():
-			continue
-		var mm: MultiMesh = MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = _meshes[kind]
-		mm.instance_count = list.size()
-		for i: int in range(list.size()):
-			mm.set_instance_transform(i, list[i] as Transform3D)
-		var mi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		mi.material_override = _material
-		add_child(mi)
-		out.append(mi)
-		tree_count += list.size()
+	var out: Array[MeshInstance3D] = []
+	var baked: MeshInstance3D = _bake(xf)
+	if baked != null:
+		add_child(baked)
+		out.append(baked)
 	return out
+
+## Merges every instance of every species in a group into ONE mesh and one draw call (one material for all species).
+func _bake(xf: Array[Array]) -> MeshInstance3D:
+	var verts: PackedVector3Array = PackedVector3Array()
+	var norms: PackedVector3Array = PackedVector3Array()
+	var cols: PackedColorArray = PackedColorArray()
+	var uvs: PackedVector2Array = PackedVector2Array()
+	var idx: PackedInt32Array = PackedInt32Array()
+	var count: int = 0
+	for kind: int in range(5):
+		var src: Array = _arrays[kind]
+		var sv: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
+		var sn: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
+		var sc: PackedColorArray = src[Mesh.ARRAY_COLOR]
+		var su: PackedVector2Array = src[Mesh.ARRAY_TEX_UV]
+		var si: PackedInt32Array = src[Mesh.ARRAY_INDEX]
+		for t: Transform3D in xf[kind]:
+			var base: int = verts.size()
+			verts.append_array(t * sv)
+			norms.append_array(Transform3D(t.basis.orthonormalized(), Vector3.ZERO) * sn)
+			cols.append_array(sc)
+			uvs.append_array(su)
+			var n0: int = idx.size()
+			idx.append_array(si)
+			for i: int in range(n0, idx.size()):
+				idx[i] += base
+			count += 1
+	if count == 0:
+		return null
+	tree_count += count
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, _material)
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.set_meta("trees", count)
+	mi.visibility_range_end = radius + 40.0
+	return mi
 
 ## Species by height and hash: palms on the low coast, conifers and oaks inland, some birch.
 static func _species(k: int, ground: float, hsh: int) -> int:
