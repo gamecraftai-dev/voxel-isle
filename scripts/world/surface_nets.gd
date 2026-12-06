@@ -2,15 +2,14 @@ class_name SurfaceNets
 extends RefCounted
 ## Smooth terrain mesher (CR-10 draft): Surface Nets over a density field. Density > 0 is ground. Digging edits lower the density.
 
-const N: int = 16 ## cells per chunk side
-const S: int = N + 3 ## samples per side: corners -1 .. N+1
 
 ## Density at a world point: height above the point, minus dig edits (none yet).
 static func density(px: float, py: float, pz: float) -> float:
 	return TerrainGen.height_f(px, pz) - py
 
 ## Builds one chunk. origin is the min corner in world units, cell is the cell size. Returns {} when no surface is inside.
-static func build(origin: Vector3, cell: float) -> Dictionary:
+static func build(origin: Vector3, cell: float, n: int = 16) -> Dictionary:
+	var S: int = n + 3 ## samples per side: corners -1 .. n+1
 	var dens: PackedFloat32Array = PackedFloat32Array()
 	dens.resize(S * S * S)
 	var hcol: PackedFloat32Array = PackedFloat32Array()
@@ -38,9 +37,9 @@ static func build(origin: Vector3, cell: float) -> Dictionary:
 	var verts: PackedVector3Array = PackedVector3Array()
 	var norms: PackedVector3Array = PackedVector3Array()
 	# Cell vertices: cells with min corner -1 .. N-1 (sample index 0 .. N).
-	for i: int in range(0, N + 1):
-		for j: int in range(0, N + 1):
-			for k: int in range(0, N + 1):
+	for i: int in range(0, n + 1):
+		for j: int in range(0, n + 1):
+			for k: int in range(0, n + 1):
 				var c: PackedFloat32Array = PackedFloat32Array([
 					dens[(i * S + j) * S + k], dens[((i + 1) * S + j) * S + k],
 					dens[(i * S + j + 1) * S + k], dens[((i + 1) * S + j + 1) * S + k],
@@ -66,18 +65,18 @@ static func build(origin: Vector3, cell: float) -> Dictionary:
 				var pos: Vector3 = origin + (Vector3(float(i - 1), float(j - 1), float(k - 1)) + local) * cell
 				vidx[(i * S + j) * S + k] = verts.size()
 				verts.append(pos)
-				norms.append(_gradient(dens, i, j, k, local))
+				norms.append(_gradient(dens, S, i, j, k))
 	var idx: PackedInt32Array = PackedInt32Array()
 	# Quads for edges that start at corners 0 .. N-1 (sample index 1 .. N).
-	for i: int in range(1, N + 1):
-		for j: int in range(1, N + 1):
-			for k: int in range(1, N + 1):
+	for i: int in range(1, n + 1):
+		for j: int in range(1, n + 1):
+			for k: int in range(1, n + 1):
 				var d0: float = dens[(i * S + j) * S + k]
 				for axis: int in range(3):
 					var d1: float = dens[((i + (1 if axis == 0 else 0)) * S + j + (1 if axis == 1 else 0)) * S + k + (1 if axis == 2 else 0)]
 					if (d0 > 0.0) == (d1 > 0.0):
 						continue
-					var q: Array[int] = _quad(vidx, i, j, k, axis)
+					var q: Array[int] = _quad(vidx, S, i, j, k, axis)
 					if q[0] < 0 or q[1] < 0 or q[2] < 0 or q[3] < 0:
 						continue
 					# Wind the quad so its geometric normal agrees with the density gradient normal (front faces point out of the ground).
@@ -92,7 +91,7 @@ static func build(origin: Vector3, cell: float) -> Dictionary:
 	return {"verts": verts, "norms": norms, "idx": idx}
 
 ## The four cell vertices around the edge that starts at sample (i, j, k) along axis, in ring order.
-static func _quad(vidx: PackedInt32Array, i: int, j: int, k: int, axis: int) -> Array[int]:
+static func _quad(vidx: PackedInt32Array, S: int, i: int, j: int, k: int, axis: int) -> Array[int]:
 	var u: int = (axis + 1) % 3
 	var v: int = (axis + 2) % 3
 	var out: Array[int] = []
@@ -104,7 +103,7 @@ static func _quad(vidx: PackedInt32Array, i: int, j: int, k: int, axis: int) -> 
 	return out
 
 ## Smooth normal from the density gradient (central differences, clamped at the grid edge), averaged over the cell corners.
-static func _gradient(dens: PackedFloat32Array, i: int, j: int, k: int, local: Vector3) -> Vector3:
+static func _gradient(dens: PackedFloat32Array, S: int, i: int, j: int, k: int) -> Vector3:
 	var g: Vector3 = Vector3.ZERO
 	for ci: int in range(2):
 		for cj: int in range(2):

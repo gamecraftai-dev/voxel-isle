@@ -36,6 +36,9 @@ func _ready() -> void:
 	terrain.focus = player
 	if smooth != null:
 		smooth.focus = player
+		var trees: SmoothTrees = SmoothTrees.new()
+		trees.focus = player
+		add_child(trees)
 	if OS.get_environment("VI_SHADOWS") != "1":
 		var blob: BlobShadow = BlobShadow.new()
 		blob.target = player

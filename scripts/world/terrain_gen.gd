@@ -11,6 +11,9 @@ const ISLAND_RADIUS: float = 1536.0
 const MIN_HEIGHT: int = -60
 const MAX_HEIGHT: int = 280
 const SEA_LEVEL: float = 0.0
+const FREQ_MUL: float = 1.0
+const VOLCANOES: Array[Vector3] = [Vector3(420.0, 0.0, -520.0), Vector3(-380.0, 0.0, 600.0)] ## x, z, radius is VOLCANO_R
+const VOLCANO_R: float = 240.0
 const BLOCK_COLORS: Array[Color] = [
 	Color(0, 0, 0),
 	Color(0.30, 0.62, 0.28),
@@ -32,6 +35,11 @@ static var _cont: FastNoiseLite
 static var _warp: FastNoiseLite
 static var _detail: FastNoiseLite
 static var _ridge: FastNoiseLite
+static var _zone: FastNoiseLite
+static var _mesa: FastNoiseLite
+static var _river: FastNoiseLite
+static var _low: FastNoiseLite
+static var _peak: FastNoiseLite
 static var _ready_flag: bool = false
 static var _tree_cache: Dictionary = {}
 static var _tree_mutex: Mutex = Mutex.new()
@@ -40,10 +48,15 @@ static var _tree_mutex: Mutex = Mutex.new()
 static func setup() -> void:
 	if _ready_flag:
 		return
-	_cont = _make_noise(SEED, 0.0015, 4, FastNoiseLite.FRACTAL_FBM)
+	_cont = _make_noise(SEED, 0.0015 * FREQ_MUL, 4, FastNoiseLite.FRACTAL_FBM)
 	_warp = _make_noise(SEED + 1, 0.002, 2, FastNoiseLite.FRACTAL_FBM)
 	_detail = _make_noise(SEED + 2, 0.02, 2, FastNoiseLite.FRACTAL_FBM)
-	_ridge = _make_noise(SEED + 3, 0.0009, 2, FastNoiseLite.FRACTAL_RIDGED)
+	_ridge = _make_noise(SEED + 3, 0.0009 * FREQ_MUL, 2, FastNoiseLite.FRACTAL_RIDGED)
+	_zone = _make_noise(SEED + 4, 0.0011, 2, FastNoiseLite.FRACTAL_FBM)
+	_mesa = _make_noise(SEED + 5, 0.0013, 2, FastNoiseLite.FRACTAL_FBM)
+	_river = _make_noise(SEED + 6, 0.0021, 2, FastNoiseLite.FRACTAL_FBM)
+	_low = _make_noise(SEED + 7, 0.006, 3, FastNoiseLite.FRACTAL_FBM)
+	_peak = _make_noise(SEED + 8, 0.0026, 3, FastNoiseLite.FRACTAL_RIDGED)
 	_ready_flag = true
 
 static func _make_noise(seed_value: int, freq: float, octaves: int, fractal: int) -> FastNoiseLite:
@@ -61,16 +74,35 @@ static func height_at(x: int, z: int) -> int:
 
 ## Continuous terrain height at a world position (the smooth surface the voxel heights are floored from).
 static func height_f(fx: float, fz: float) -> float:
-	var wx: float = fx + _warp.get_noise_2d(fx, fz) * 60.0
-	var wz: float = fz + _warp.get_noise_2d(fx + 500.0, fz - 500.0) * 60.0
+	var wx: float = fx + _warp.get_noise_2d(fx, fz) * 70.0
+	var wz: float = fz + _warp.get_noise_2d(fx + 500.0, fz - 500.0) * 70.0
 	var d: float = sqrt(wx * wx + wz * wz) / ISLAND_RADIUS
-	var mask: float = smoothstep(1.0, 0.55, d)
-	var cont: float = _cont.get_noise_2d(fx, fz)
-	var ridge: float = (_ridge.get_noise_2d(fx, fz) + 1.0) * 0.5
-	var base: float = lerpf(-48.0, 5.0, mask) + cont * 7.0 * mask
-	var hills: float = _detail.get_noise_2d(fx, fz) * 2.5 * mask
-	var mount: float = mask * mask * pow(ridge, 2.4) * 278.0 * clampf(cont + 0.7, 0.0, 1.0)
-	return clampf(base + hills + mount, float(MIN_HEIGHT), float(MAX_HEIGHT))
+	var land: float = smoothstep(1.0, 0.58, d) # 0 at the sea, 1 inland
+	# Rolling lowlands: gentle hills, a few metres high.
+	var h: float = lerpf(-46.0, 4.0, smoothstep(0.0, 0.35, land)) + (_low.get_noise_2d(fx, fz) + 0.15) * 7.0 * land + _detail.get_noise_2d(fx, fz) * 1.4 * land
+	# Mountain ranges: ridged noise inside the mountain zones.
+	var zone: float = smoothstep(0.05, 0.45, _zone.get_noise_2d(fx, fz)) * smoothstep(0.35, 0.8, land)
+	var ridge: float = (_peak.get_noise_2d(fx, fz) + 1.0) * 0.5
+	h += zone * (14.0 + ridge * ridge * 105.0)
+	# Plateaus and mesas: terraced flat tops with short cliffs.
+	var mz: float = smoothstep(0.12, 0.42, _mesa.get_noise_2d(fx, fz)) * smoothstep(0.4, 0.8, land) * (1.0 - zone)
+	if mz > 0.0:
+		var step: float = 16.0
+		var raw: float = h + mz * 34.0
+		var t: float = raw / step
+		var terr: float = (floorf(t) + smoothstep(0.7, 1.0, t - floorf(t))) * step
+		h = lerpf(h, terr, mz)
+	# Rivers and lakes: valleys carved below sea level where the river noise is near zero.
+	var rv: float = 1.0 - smoothstep(0.0, 0.06, absf(_river.get_noise_2d(fx, fz)))
+	h -= rv * (7.0 + 5.0 * (1.0 - zone)) * smoothstep(0.25, 0.6, land)
+	# Volcanoes: a steep cone with a crater.
+	for v: Vector3 in VOLCANOES:
+		var r: float = Vector2(fx - v.x, fz - v.z).length() / VOLCANO_R
+		if r < 1.0:
+			var cone: float = 150.0 * pow(1.0 - r, 1.35)
+			var crater: float = smoothstep(0.17, 0.0, r) * 38.0
+			h += cone - crater
+	return clampf(h, float(MIN_HEIGHT), float(MAX_HEIGHT))
 
 ## Block type of the top surface for a column height.
 static func surface_block(h: int, x: int = 0, z: int = 0) -> int:

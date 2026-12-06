@@ -3,10 +3,11 @@ extends Node3D
 ## Smooth Surface Nets terrain around the focus (CR-10 draft). Near chunks have collision; far rings use bigger cells and none.
 
 const RINGS: Array[Dictionary] = [
-	{"scale": 1.0, "from": 0.0, "to": 96.0},
-	{"scale": 2.0, "from": 96.0, "to": 256.0},
-	{"scale": 4.0, "from": 256.0, "to": 640.0},
-	{"scale": 8.0, "from": 640.0, "to": 1500.0},
+	{"scale": 1.0, "n": 16, "from": 0.0, "to": 48.0},
+	{"scale": 2.0, "n": 16, "from": 48.0, "to": 128.0},
+	{"scale": 4.0, "n": 32, "from": 128.0, "to": 320.0},
+	{"scale": 8.0, "n": 32, "from": 320.0, "to": 704.0},
+	{"scale": 16.0, "n": 32, "from": 704.0, "to": 1700.0},
 ]
 const MAX_BUILD_PER_FRAME: int = 6
 
@@ -15,6 +16,7 @@ var chunks: Dictionary = {} ## Vector4i(ring, cx, cy, cz) -> MeshInstance3D
 var build_ms_total: float = 0.0
 var build_count: int = 0
 var verts_total: int = 0
+var tris_total: int = 0
 var _material: ShaderMaterial
 var _center: Vector2i = Vector2i(1 << 30, 1 << 30)
 var _queue: Array[Vector4i] = []
@@ -51,7 +53,7 @@ func _plan() -> void:
 	var want: Dictionary = {}
 	for r: int in range(RINGS.size()):
 		var sc: float = RINGS[r]["scale"]
-		var size: float = 16.0 * sc
+		var size: float = float(RINGS[r]["n"]) * sc
 		var from: float = RINGS[r]["from"]
 		var to: float = RINGS[r]["to"]
 		var gx0: int = floori((fp.x - to) / size)
@@ -93,14 +95,14 @@ func _plan() -> void:
 	_queue = todo
 
 func _dist(k: Vector4i, fp: Vector3) -> float:
-	var size: float = 16.0 * float(RINGS[k.x]["scale"])
+	var size: float = float(RINGS[k.x]["n"]) * float(RINGS[k.x]["scale"])
 	return Vector2((float(k.y) + 0.5) * size - fp.x, (float(k.w) + 0.5) * size - fp.z).length()
 
 func _build(k: Vector4i) -> void:
 	var sc: float = RINGS[k.x]["scale"]
-	var size: float = 16.0 * sc
+	var size: float = float(RINGS[k.x]["n"]) * sc
 	var t0: int = Time.get_ticks_usec()
-	var data: Dictionary = SurfaceNets.build(Vector3(float(k.y) * size, float(k.z) * size, float(k.w) * size), sc)
+	var data: Dictionary = SurfaceNets.build(Vector3(float(k.y) * size, float(k.z) * size, float(k.w) * size), sc, RINGS[k.x]["n"] as int)
 	build_ms_total += float(Time.get_ticks_usec() - t0) / 1000.0
 	build_count += 1
 	if data.is_empty():
@@ -113,6 +115,7 @@ func _build(k: Vector4i) -> void:
 	arrays[Mesh.ARRAY_NORMAL] = data["norms"]
 	arrays[Mesh.ARRAY_INDEX] = data["idx"]
 	verts_total += (data["verts"] as PackedVector3Array).size()
+	tris_total += (data["idx"] as PackedInt32Array).size() / 3
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.surface_set_material(0, _material)
