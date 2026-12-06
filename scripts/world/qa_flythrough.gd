@@ -20,6 +20,8 @@ const WAYPOINTS: Array[Dictionary] = [
 const SPEED: float = 160.0 ## metres per second (about 2x a walking-pace drone shot)
 
 var player: Node3D
+var terrain: SmoothTerrain ## when set with VI_FLY_STEP=1 the flight steps one fixed frame at a time and waits for the terrain (movie capture)
+var _step: bool = false
 var _cam: Camera3D
 var _i: int = 0
 var _from: Vector3
@@ -28,6 +30,7 @@ var _t: float = 0.0
 func _ready() -> void:
 	for w: Dictionary in WAYPOINTS:
 		print("VI_DBG TELEPORT %s x=%.0f z=%.0f" % [w["name"], w["x"], w["z"]])
+	_step = OS.get_environment("VI_FLY_STEP") == "1"
 	_cam = Camera3D.new()
 	_cam.far = 6000.0
 	add_child(_cam)
@@ -46,9 +49,10 @@ func _mark(i: int) -> void:
 	var p: Vector3 = _point(i)
 	print("VI_DBG FLY waypoint=%d name=%s pos=(%.0f,%.0f,%.0f)" % [i, WAYPOINTS[i]["name"], p.x, p.y, p.z])
 
-func _process(delta: float) -> void:
+func _process(delta_real: float) -> void:
 	if _i + 1 >= WAYPOINTS.size():
 		return
+	var delta: float = 1.0 / 30.0 if _step else delta_real
 	var to: Vector3 = _point(_i + 1)
 	var len: float = maxf(_from.distance_to(to), 1.0)
 	_t += delta * SPEED / len
@@ -56,6 +60,11 @@ func _process(delta: float) -> void:
 	pos.y = maxf(pos.y, TerrainGen.height_f(pos.x, pos.z) + 15.0)
 	_cam.global_position = pos
 	player.global_position = Vector3(pos.x, maxf(TerrainGen.height_f(pos.x, pos.z), 0.0) + 2.0, pos.z) # keeps the terrain streaming here
+	if _step and terrain != null:
+		var t0: int = Time.get_ticks_msec()
+		while not terrain.is_settled() and Time.get_ticks_msec() - t0 < 60000:
+			terrain._process(0.0)
+			OS.delay_msec(4)
 	var look: Vector3 = to + Vector3(0, -20.0, 0)
 	if look.distance_to(pos) > 1.0:
 		_cam.look_at(look)

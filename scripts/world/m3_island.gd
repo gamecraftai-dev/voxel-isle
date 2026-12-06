@@ -100,6 +100,7 @@ func _ready() -> void:
 	if (OS.get_environment("VI_FLY") == "1" or OS.has_feature("fly")) and (OS.has_feature("qa") or OS.get_environment("VI_QA") == "1"):
 		var fly: QaFlythrough = QaFlythrough.new()
 		fly.player = player
+		fly.terrain = smooth
 		add_child(fly)
 	death_screen = DeathScreen.new()
 	layer.add_child(death_screen)
