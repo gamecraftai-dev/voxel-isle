@@ -97,8 +97,8 @@ static func _cone(st: TreeBuf, y0: float, h: float, r: float, sides: int, col: C
 		_tri(st, b0, b1, Vector3(0, y0, 0), col * 0.55, 1.0)
 
 static func _blob(st: TreeBuf, center: Vector3, rad: Vector3, col: Color) -> void:
-	var seg: int = 7
-	var rows: int = 4
+	var seg: int = 6
+	var rows: int = 3
 	for r: int in range(rows):
 		var v0: float = PI * float(r) / float(rows)
 		var v1: float = PI * float(r + 1) / float(rows)
@@ -154,13 +154,38 @@ static func _build_pine() -> ArrayMesh:
 	_cone(st, 4.9, 1.9, 0.65, 8, green * 1.3)
 	return _finish(st)
 
-## Broadleaf: slim trunk and three overlapping crown blobs (about 110 triangles).
+## Tapered limb between two points (5 sides, 10 triangles).
+static func _limb(st: TreeBuf, a: Vector3, b: Vector3, r0: float, r1: float, col: Color) -> void:
+	var ax: Vector3 = (b - a).normalized()
+	var u: Vector3 = ax.cross(Vector3.UP if absf(ax.y) < 0.95 else Vector3.RIGHT).normalized()
+	var w: Vector3 = ax.cross(u).normalized()
+	var sides: int = 5
+	for i: int in range(sides):
+		var a0: float = TAU * float(i) / float(sides)
+		var a1: float = TAU * float(i + 1) / float(sides)
+		var d0: Vector3 = u * cos(a0) + w * sin(a0)
+		var d1: Vector3 = u * cos(a1) + w * sin(a1)
+		var shade: float = 0.85 + 0.3 * float(i % 2)
+		_tri(st, a + d0 * r0, b + d0 * r1, a + d1 * r0, col * shade, 0.0)
+		_tri(st, a + d1 * r0, b + d0 * r1, b + d1 * r1, col * shade, 0.0)
+
+## Broadleaf: forked trunk, five limbs with twigs and small crown clumps (about 330 triangles).
 static func _build_round() -> ArrayMesh:
 	var st: TreeBuf = _new_state()
 	var bark: Color = Color(0.36, 0.25, 0.15)
-	_ring_tube(st, 0.0, 3.0, 0.30, 0.16, 6, bark, 0.0)
 	var green: Color = Color(0.24, 0.50, 0.14)
-	_blob(st, Vector3(0, 4.3, 0), Vector3(2.0, 1.6, 2.0), green)
-	_blob(st, Vector3(1.0, 3.6, 0.4), Vector3(1.3, 1.1, 1.3), green * 0.9)
-	_blob(st, Vector3(-0.8, 3.7, -0.6), Vector3(1.2, 1.0, 1.2), green * 1.1)
+	_limb(st, Vector3(0, 0, 0), Vector3(0.1, 2.2, 0), 0.34, 0.22, bark)
+	var fork: Vector3 = Vector3(0.1, 2.2, 0)
+	for k: int in range(5):
+		var ang: float = TAU * float(k) / 5.0 + 0.4
+		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
+		var mid: Vector3 = fork + dir * 0.9 + Vector3(0, 1.0 + 0.2 * float(k % 2), 0)
+		_limb(st, fork, mid, 0.17, 0.10, bark)
+		var tip: Vector3 = mid + dir * 0.7 + Vector3(0, 0.9, 0)
+		_limb(st, mid, tip, 0.10, 0.05, bark)
+		var tw: Vector3 = mid + Vector3(-dir.z, 0.7, dir.x) * 0.8
+		_limb(st, mid, tw, 0.07, 0.04, bark)
+		_blob(st, tip + Vector3(0, 0.5, 0), Vector3(1.15, 0.85, 1.15), green * (0.9 + 0.1 * float(k % 3)))
+		_blob(st, tw + Vector3(0, 0.3, 0), Vector3(0.8, 0.6, 0.8), green * 1.1)
+	_blob(st, fork + Vector3(0, 2.1, 0), Vector3(1.3, 0.9, 1.3), green)
 	return _finish(st)
