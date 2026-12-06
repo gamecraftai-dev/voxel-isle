@@ -11,7 +11,8 @@ const RINGS: Array[Dictionary] = [
 	{"scale": 32.0, "n": 32, "from": 1700.0, "to": 3700.0},
 	{"scale": 64.0, "n": 32, "from": 3700.0, "to": 11200.0},
 ]
-const MAX_BUILD_PER_FRAME: int = 6
+const MAX_WORKERS: int = 2 ## chunk meshes built at the same time on the worker pool
+const MAX_APPLY_PER_FRAME: int = 3
 
 var focus: Node3D
 var chunks: Dictionary = {} ## Vector4i(ring, cx, cy, cz) -> MeshInstance3D
@@ -22,6 +23,7 @@ var tris_total: int = 0
 var _material: ShaderMaterial
 var _center: Vector2i = Vector2i(1 << 30, 1 << 30)
 var _queue: Array[Vector4i] = []
+var _inflight: Dictionary = {} ## Vector4i -> {task:int, data:Dictionary, ms:float}
 var _col_columns: Dictionary = {}
 
 func _ready() -> void:
@@ -40,10 +42,9 @@ func _process(_delta: float) -> void:
 	if c != _center:
 		_center = c
 		_plan()
-	var n: int = 0
-	while not _queue.is_empty() and n < MAX_BUILD_PER_FRAME:
-		_build(_queue.pop_front())
-		n += 1
+	_collect_done()
+	while not _queue.is_empty() and _inflight.size() < MAX_WORKERS:
+		_launch(_queue.pop_front())
 
 ## True when the near chunk column under a world position has collision.
 func has_ground(p: Vector3) -> bool:
@@ -53,7 +54,7 @@ func has_ground(p: Vector3) -> bool:
 
 ## True when nothing is waiting to be built.
 func is_settled() -> bool:
-	return _queue.is_empty()
+	return _queue.is_empty() and _inflight.is_empty()
 
 func _plan() -> void:
 	var fp: Vector3 = focus.global_position
@@ -96,7 +97,7 @@ func _plan() -> void:
 	_queue.clear()
 	var todo: Array[Vector4i] = []
 	for k: Vector4i in want.keys():
-		if not chunks.has(k):
+		if not chunks.has(k) and not _inflight.has(k):
 			todo.append(k)
 	todo.sort_custom(func(a: Vector4i, b: Vector4i) -> bool: return _dist(a, fp) < _dist(b, fp))
 	_queue = todo
@@ -105,13 +106,39 @@ func _dist(k: Vector4i, fp: Vector3) -> float:
 	var size: float = float(RINGS[k.x]["n"]) * float(RINGS[k.x]["scale"])
 	return Vector2((float(k.y) + 0.5) * size - fp.x, (float(k.w) + 0.5) * size - fp.z).length()
 
-func _build(k: Vector4i) -> void:
+## Starts a chunk mesh on the worker pool (SurfaceNets.build touches no scene nodes).
+func _launch(k: Vector4i) -> void:
 	var sc: float = RINGS[k.x]["scale"]
 	var size: float = float(RINGS[k.x]["n"]) * sc
-	var t0: int = Time.get_ticks_usec()
-	var data: Dictionary = SurfaceNets.build(Vector3(float(k.y) * size, float(k.z) * size, float(k.w) * size), sc, RINGS[k.x]["n"] as int)
-	build_ms_total += float(Time.get_ticks_usec() - t0) / 1000.0
-	build_count += 1
+	var job: Dictionary = {"data": {}, "ms": 0.0}
+	var org: Vector3 = Vector3(float(k.y) * size, float(k.z) * size, float(k.w) * size)
+	var n: int = RINGS[k.x]["n"] as int
+	job["task"] = WorkerThreadPool.add_task(func() -> void:
+		var t0: int = Time.get_ticks_usec()
+		job["data"] = SurfaceNets.build(org, sc, n)
+		job["ms"] = float(Time.get_ticks_usec() - t0) / 1000.0)
+	_inflight[k] = job
+
+## Applies finished worker meshes, a few per frame.
+func _collect_done() -> void:
+	var applied: int = 0
+	for k: Vector4i in _inflight.keys():
+		if applied >= MAX_APPLY_PER_FRAME:
+			break
+		var job: Dictionary = _inflight[k]
+		if not WorkerThreadPool.is_task_completed(job["task"] as int):
+			continue
+		WorkerThreadPool.wait_for_task_completion(job["task"] as int)
+		_inflight.erase(k)
+		build_ms_total += job["ms"] as float
+		build_count += 1
+		_apply(k, job["data"] as Dictionary)
+		applied += 1
+
+## Builds the mesh node and collision from a finished chunk.
+func _apply(k: Vector4i, data: Dictionary) -> void:
+	var sc: float = RINGS[k.x]["scale"]
+	var size: float = float(RINGS[k.x]["n"]) * sc
 	if data.is_empty():
 		if k.x == 0:
 			_col_columns[Vector2i(k.y, k.w)] = true
