@@ -10,7 +10,9 @@ const KINDS: Array = [
 	["staghorn-coral", 2.0, 20.0, 9, 1.0, 2.0],
 	["brain-coral", 3.0, 22.0, 6, 0.8, 1.6],
 	["sea-fan-coral", 4.0, 30.0, 6, 1.0, 2.0],
-	["green-algae-model", 2.0, 28.0, 22, 1.4, 3.2],
+	["green-algae-model", 2.0, 28.0, 14, 1.4, 3.2],
+	["kelp-seaweed", 3.0, 30.0, 14, 1.6, 3.6],
+	["sea-anemone", 2.0, 16.0, 4, 0.5, 1.0],
 	["coral-reef-rock", 2.0, 40.0, 8, 1.0, 3.0],
 	["purple-sea-urchin", 1.5, 15.0, 5, 0.3, 0.5],
 ]
