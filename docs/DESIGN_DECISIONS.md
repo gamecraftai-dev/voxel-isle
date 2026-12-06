@@ -18,3 +18,10 @@ Since the LOD change (commit 77b374a) a column built outside NEAR_RADIUS got no 
 - D-03 "30 in-game minutes" is counted as 30 real minutes (1800 s) until day and night exist (module 9). Change the constant then.
 - D-04 The pack cannot be picked up while the player is dead; it is collected by walking within 1.6 blocks after respawn.
 - D-05 Bleeding does not stack: a new wound refreshes to 20 s if more is left over. Broken limb is a flag (20 percent slower). No source of wounds or items (bandage, splint) exists yet, so these are logic plus tests only.
+
+## M6 micro-decisions 2026-12-06 (logic layer; no UI yet, Linux headless tests only)
+- D-06 Inventory is 6 columns x 6 rows = 36 slots. GDD 14.5 gives 6 columns on phones but no total.
+- D-07 Recipe ingredient lists are mine (GDD 10 gives only times and bench tiers): bandage 2 fiber + 1 hide; splint 2 wood + 1 hide (GDD 9.6 says wood and hide); torch wood + fiber; stone axe, stone hatchet, bone club; water bottle from clay (bench); healing draught 3 berries + water bottle. Cooking: raw meat and raw fish, 30 s at a campfire (GDD 10.5). Times follow GDD 10.4 (basic 2 s, tools 5 s). Hand recipes (bench 0): bandage, splint, torch. No source of fiber, hide, bone, berries, meat, fish exists in the world yet, so nothing is obtainable in play until creatures, plants and trees exist.
+- D-08 Calm Tea: while active (180 s) the felt fear is 30 lower (the stored fear is unchanged). Swim Charm: one use is consumed, giving 90 s without oxygen loss. Cooked Meat and Healing Draught heal evenly over time. Bandage and splint are not consumed when there is nothing to treat.
+- D-09 GDD conformance fix: the hotbar stack limit was 99; GDD 8.9 says blocks stack to 64. Now 64.
+- Not built yet in M6: inventory and crafting UI, hotbar integration with the item inventory, workbench structure, campfire structure, item pickup in the world, tool durability (8.8). Armor, ranged, saddles are other modules.

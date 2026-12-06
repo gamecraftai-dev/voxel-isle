@@ -34,6 +34,13 @@ var alive: bool = true
 var bleed_left: float = 0.0
 ## True while a limb is broken: movement 20 percent slower until splinted (GDD 9.6).
 var limb_broken: bool = false
+## Healing over time: points left and points per second (GDD 8.7 Cooked Meat, Healing Draught).
+var heal_left: float = 0.0
+var heal_rate: float = 0.0
+## Calm Tea: seconds left on the -30 fear modifier (GDD 8.7).
+var calm_left: float = 0.0
+## Swim Charm: seconds of underwater breathing left (GDD 8.7).
+var breath_left: float = 0.0
 var cause: String = ""
 var _hunger_acc: float = 0.0
 var _thirst_acc: float = 0.0
@@ -56,10 +63,13 @@ func tick(dt: float, ctx: Dictionary) -> void:
 	warmth = move_toward(warmth, float(ctx.get("warmth_target", 100.0)), WARMTH_RATE * dt)
 	fear = move_toward(fear, float(ctx.get("fear_target", 0.0)), (FEAR_RISE if float(ctx.get("fear_target", 0.0)) > fear else FEAR_FALL) * dt)
 	underwater = ctx.get("underwater", false)
-	if underwater:
+	if underwater and breath_left > 0.0:
+		pass # Swim Charm: oxygen does not drain
+	elif underwater:
 		oxygen = maxf(0.0, oxygen - OXYGEN_DRAIN * dt)
 	else:
 		oxygen = minf(100.0, oxygen + OXYGEN_REFILL * dt)
+	_apply_timed_effects(dt)
 	_apply_bleeding(dt)
 	_apply_damage(dt)
 	_regen(dt)
@@ -80,11 +90,11 @@ func hurt(amount: float, why: String) -> void:
 
 ## True while stamina regeneration is blocked by fear (GDD 9.4, 80 and above).
 func fear_blocks_stamina() -> bool:
-	return fear >= 80.0
+	return fear_value() >= 80.0
 
 ## True when screen edges should darken (GDD 9.4, 50 and above).
 func fear_vignette() -> bool:
-	return fear >= 50.0
+	return fear_value() >= 50.0
 
 ## Starts bleeding, or refreshes it up to the given length (wounds do not add up). A deep wound uses BLEED_SEC (GDD 9.6).
 func start_bleeding(seconds: float = BLEED_SEC) -> void:
@@ -107,6 +117,27 @@ func splint() -> void:
 ## Movement speed multiplier from injuries (GDD 9.6: 0.8 while a limb is broken).
 func move_multiplier() -> float:
 	return 0.8 if limb_broken else 1.0
+
+## Fear as the player feels it: lowered by 30 while Calm Tea lasts.
+func fear_value() -> float:
+	return maxf(0.0, fear - 30.0) if calm_left > 0.0 else fear
+
+## Heals amount points evenly over seconds (adds to any healing already running).
+func heal_over(amount: float, seconds: float) -> void:
+	if amount <= 0.0 or seconds <= 0.0 or not alive:
+		return
+	heal_left += amount
+	heal_rate = maxf(heal_rate, amount / seconds)
+
+func _apply_timed_effects(dt: float) -> void:
+	if heal_left > 0.0:
+		var h: float = minf(heal_left, heal_rate * dt)
+		heal_left -= h
+		health = minf(MAX_HEALTH, health + h)
+		if heal_left <= 0.0:
+			heal_rate = 0.0
+	calm_left = maxf(0.0, calm_left - dt)
+	breath_left = maxf(0.0, breath_left - dt)
 
 func _apply_bleeding(dt: float) -> void:
 	if bleed_left <= 0.0:

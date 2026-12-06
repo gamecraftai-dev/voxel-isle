@@ -5,7 +5,7 @@ extends RefCounted
 signal changed
 
 const SLOTS: int = 8
-const MAX_STACK: int = 99
+const MAX_STACK: int = 64 ## GDD 8.9: materials and blocks stack to 64
 
 ## Per slot: {"block": int, "count": int}. block 0 means empty.
 var slots: Array[Dictionary] = []

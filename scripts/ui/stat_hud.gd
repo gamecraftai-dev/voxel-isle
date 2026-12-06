@@ -32,7 +32,7 @@ func fill_for(key: String) -> float:
 		"STAT_THIRST": return s.thirst / 100.0
 		"STAT_STAMINA": return player.stamina / Player.MAX_STAMINA
 		"STAT_WARMTH": return s.warmth / 100.0
-		"STAT_FEAR": return s.fear / 100.0
+		"STAT_FEAR": return s.fear_value() / 100.0
 		"STAT_OXYGEN": return s.oxygen / 100.0 if s.underwater else -1.0
 	return -1.0
 

@@ -31,3 +31,47 @@ DEATH_CAUSE_unknown,Cause: unknown,السبب: غير معروف
 DEATH_LEDGER,"The tide keeps no ledger of the careless.","البحر لا يحتفظ بسجل للمهملين."
 DEATH_TIP,Tip: eat and drink before the bars run low.,نصيحة: كل واشرب قبل أن تنخفض المؤشرات.
 BTN_RESPAWN,Respawn,إعادة الظهور
+ITEM_WOOD,Wood,خشب
+ITEM_STONE,Stone,حجر
+ITEM_HIDE,Hide,جلد
+ITEM_BONE,Bone,عظم
+ITEM_FIBER,Fiber,ألياف
+ITEM_SCRAP,Scrap,خردة
+ITEM_IRON,Iron,حديد
+ITEM_CLAY,Clay,طين
+ITEM_RAW_MEAT,Raw Meat,لحم نيء
+ITEM_RAW_FISH,Raw Fish,سمك نيء
+ITEM_BERRIES,Berries,توت
+ITEM_COOKED_MEAT,Cooked Meat,لحم مطبوخ
+ITEM_FISH,Fish,سمك
+ITEM_WATER_BOTTLE,Water Bottle,زجاجة ماء
+ITEM_HEALING_DRAUGHT,Healing Draught,جرعة الشفاء
+ITEM_STAMINA_TONIC,Stamina Tonic,منشط الطاقة
+ITEM_CALM_TEA,Calm Tea,شاي الهدوء
+ITEM_BANDAGE,Bandage,ضمادة
+ITEM_SPLINT,Splint,جبيرة
+ITEM_TORCH,Torch,شعلة
+ITEM_STONE_AXE,Stone Axe,فأس حجري
+ITEM_STONE_HATCHET,Stone Hatchet,بلطة حجرية
+ITEM_BONE_CLUB,Bone Club,هراوة عظمية
+ITEM_SWIM_CHARM,Swim Charm,تميمة السباحة
+TAB_ALL,All,الكل
+TAB_MATERIALS,Materials,المواد
+TAB_BLOCKS,Blocks,الكتل
+TAB_TOOLS,Tools,الأدوات
+TAB_WEAPONS,Weapons,الأسلحة
+TAB_ARMOR,Armor,الدروع
+TAB_FOOD,Food,الطعام
+TAB_POTIONS,Potions,الجرعات
+TAB_KEYS,Keys,المفاتيح
+TAB_RELICS,Relics,الآثار
+TAB_LORE,Lore,المعرفة
+TAB_CHARMS,Charms,التمائم
+BTN_USE,Use,استخدام
+BTN_DROP,Drop,رمي
+BTN_SPLIT,Split,تقسيم
+BTN_CRAFT,Craft,صنع
+BTN_INVENTORY,Inventory,الحقيبة
+BTN_CLOSE,Close,إغلاق
+LABEL_CRAFTING,Crafting,الصناعة
+LABEL_NEEDS,Needs,المتطلبات
