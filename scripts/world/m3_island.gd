@@ -39,6 +39,9 @@ func _ready() -> void:
 		var trees: SmoothTrees = SmoothTrees.new()
 		trees.focus = player
 		add_child(trees)
+		var grass: SmoothGrass = SmoothGrass.new()
+		grass.focus = player
+		add_child(grass)
 	if OS.get_environment("VI_SHADOWS") != "1":
 		var blob: BlobShadow = BlobShadow.new()
 		blob.target = player
