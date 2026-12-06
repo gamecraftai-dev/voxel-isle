@@ -1,0 +1,104 @@
+class_name SurvivalStats
+extends RefCounted
+## Player survival stats (GDD 4.2, 5.9, 9.1-9.5). Pure logic, no nodes, so it is testable headless.
+
+signal died(cause: String)
+
+const MAX_HEALTH: float = 100.0
+const HUNGER_REST_SEC: float = 25.0
+const THIRST_REST_SEC: float = 18.0
+const ACTIVE_DRAIN_MULT: float = 2.0
+const STARVE_DPS: float = 2.0
+const COLD_LIMIT: float = 30.0
+const COLD_DPS: float = 1.0
+const REGEN_LIMIT: float = 50.0
+const REGEN_SEC: float = 10.0
+const OXYGEN_DRAIN: float = 1.0
+const OXYGEN_REFILL: float = 25.0
+const DROWN_DPS: float = 5.0
+const FEAR_RISE: float = 4.0
+const FEAR_FALL: float = 3.0
+const WARMTH_RATE: float = 1.0
+
+var health: float = MAX_HEALTH
+var hunger: float = 100.0
+var thirst: float = 100.0
+var warmth: float = 100.0
+var fear: float = 0.0
+var oxygen: float = 100.0
+var underwater: bool = false
+var alive: bool = true
+var cause: String = ""
+var _hunger_acc: float = 0.0
+var _thirst_acc: float = 0.0
+var _regen_acc: float = 0.0
+
+## Advances all stats by dt seconds. ctx keys (all optional): active, underwater, warmth_target, fear_target.
+func tick(dt: float, ctx: Dictionary) -> void:
+	if not alive:
+		return
+	var active: bool = ctx.get("active", false)
+	var mult: float = ACTIVE_DRAIN_MULT if active else 1.0
+	_hunger_acc += dt * mult
+	_thirst_acc += dt * mult
+	while _hunger_acc >= HUNGER_REST_SEC:
+		_hunger_acc -= HUNGER_REST_SEC
+		hunger = maxf(0.0, hunger - 1.0)
+	while _thirst_acc >= THIRST_REST_SEC:
+		_thirst_acc -= THIRST_REST_SEC
+		thirst = maxf(0.0, thirst - 1.0)
+	warmth = move_toward(warmth, float(ctx.get("warmth_target", 100.0)), WARMTH_RATE * dt)
+	fear = move_toward(fear, float(ctx.get("fear_target", 0.0)), (FEAR_RISE if float(ctx.get("fear_target", 0.0)) > fear else FEAR_FALL) * dt)
+	underwater = ctx.get("underwater", false)
+	if underwater:
+		oxygen = maxf(0.0, oxygen - OXYGEN_DRAIN * dt)
+	else:
+		oxygen = minf(100.0, oxygen + OXYGEN_REFILL * dt)
+	_apply_damage(dt)
+	_regen(dt)
+
+## Restores stats from a consumed item; amounts are clamped to 0..100.
+func consume(food: float, water: float, fear_drop: float = 0.0) -> void:
+	hunger = clampf(hunger + food, 0.0, 100.0)
+	thirst = clampf(thirst + water, 0.0, 100.0)
+	fear = clampf(fear - fear_drop, 0.0, 100.0)
+
+## Applies direct damage with a cause label, used by combat and falls.
+func hurt(amount: float, why: String) -> void:
+	if not alive:
+		return
+	health = maxf(0.0, health - amount)
+	if health <= 0.0:
+		_die(why)
+
+## True while stamina regeneration is blocked by fear (GDD 9.4, 80 and above).
+func fear_blocks_stamina() -> bool:
+	return fear >= 80.0
+
+## True when screen edges should darken (GDD 9.4, 50 and above).
+func fear_vignette() -> bool:
+	return fear >= 50.0
+
+func _apply_damage(dt: float) -> void:
+	if hunger <= 0.0:
+		hurt(STARVE_DPS * dt, "starvation")
+	if thirst <= 0.0:
+		hurt(STARVE_DPS * dt, "thirst")
+	if warmth < COLD_LIMIT:
+		hurt(COLD_DPS * dt, "cold")
+	if underwater and oxygen <= 0.0:
+		hurt(DROWN_DPS * dt, "drowning")
+
+func _regen(dt: float) -> void:
+	if hunger > REGEN_LIMIT and thirst > REGEN_LIMIT and warmth > REGEN_LIMIT and health < MAX_HEALTH:
+		_regen_acc += dt
+		while _regen_acc >= REGEN_SEC:
+			_regen_acc -= REGEN_SEC
+			health = minf(MAX_HEALTH, health + 1.0)
+	else:
+		_regen_acc = 0.0
+
+func _die(why: String) -> void:
+	alive = false
+	cause = why
+	died.emit(why)
