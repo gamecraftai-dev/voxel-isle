@@ -73,7 +73,7 @@ func _build_group(gx: int, gz: int) -> Array:
 
 # --- mesh building -------------------------------------------------------------------------
 
-static func _ring_tube(st: Array, y0: float, y1: float, r0: float, r1: float, sides: int, col: Color, sway: float) -> void:
+static func _ring_tube(st: TreeBuf, y0: float, y1: float, r0: float, r1: float, sides: int, col: Color, sway: float) -> void:
 	for i: int in range(sides):
 		var a0: float = TAU * float(i) / float(sides)
 		var a1: float = TAU * float(i + 1) / float(sides)
@@ -85,7 +85,7 @@ static func _ring_tube(st: Array, y0: float, y1: float, r0: float, r1: float, si
 		_tri(st, p00, p01, p10, col * shade, sway)
 		_tri(st, p10, p01, p11, col * shade, sway)
 
-static func _cone(st: Array, y0: float, h: float, r: float, sides: int, col: Color) -> void:
+static func _cone(st: TreeBuf, y0: float, h: float, r: float, sides: int, col: Color) -> void:
 	var tip: Vector3 = Vector3(0, y0 + h, 0)
 	for i: int in range(sides):
 		var a0: float = TAU * float(i) / float(sides)
@@ -96,7 +96,7 @@ static func _cone(st: Array, y0: float, h: float, r: float, sides: int, col: Col
 		_tri(st, b0, tip, b1, col * shade, 1.0)
 		_tri(st, b0, b1, Vector3(0, y0, 0), col * 0.55, 1.0)
 
-static func _blob(st: Array, center: Vector3, rad: Vector3, col: Color) -> void:
+static func _blob(st: TreeBuf, center: Vector3, rad: Vector3, col: Color) -> void:
 	var seg: int = 7
 	var rows: int = 4
 	for r: int in range(rows):
@@ -116,29 +116,35 @@ static func _blob(st: Array, center: Vector3, rad: Vector3, col: Color) -> void:
 			if r < rows - 1:
 				_tri(st, p10, p11, p01, c, 1.0)
 
-static func _tri(st: Array, a: Vector3, b: Vector3, c: Vector3, col: Color, sway: float) -> void:
+static func _tri(st: TreeBuf, a: Vector3, b: Vector3, c: Vector3, col: Color, sway: float) -> void:
 	var n: Vector3 = (b - a).cross(c - a).normalized()
 	for v: Vector3 in [a, b, c]:
-		(st[0] as PackedVector3Array).append(v)
-		(st[1] as PackedVector3Array).append(n)
-		(st[2] as PackedColorArray).append(Color(col.r, col.g, col.b, sway))
+		st.verts.append(v)
+		st.norms.append(n)
+		st.cols.append(Color(col.r, col.g, col.b, sway))
 
-static func _finish(st: Array) -> ArrayMesh:
+static func _finish(st: TreeBuf) -> ArrayMesh:
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = st[0]
-	arrays[Mesh.ARRAY_NORMAL] = st[1]
-	arrays[Mesh.ARRAY_COLOR] = st[2]
+	arrays[Mesh.ARRAY_VERTEX] = st.verts
+	arrays[Mesh.ARRAY_NORMAL] = st.norms
+	arrays[Mesh.ARRAY_COLOR] = st.cols
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
 
-static func _new_state() -> Array:
-	return [PackedVector3Array(), PackedVector3Array(), PackedColorArray()]
+static func _new_state() -> TreeBuf:
+	return TreeBuf.new()
+
+## Vertex buffers of a tree mesh under construction.
+class TreeBuf:
+	var verts: PackedVector3Array = PackedVector3Array()
+	var norms: PackedVector3Array = PackedVector3Array()
+	var cols: PackedColorArray = PackedColorArray()
 
 ## Conifer: tapered trunk and four stacked cones (about 70 triangles).
 static func _build_pine() -> ArrayMesh:
-	var st: Array = _new_state()
+	var st: TreeBuf = _new_state()
 	var bark: Color = Color(0.30, 0.20, 0.12)
 	_ring_tube(st, 0.0, 3.2, 0.26, 0.12, 6, bark, 0.0)
 	var green: Color = Color(0.10, 0.34, 0.16)
@@ -150,7 +156,7 @@ static func _build_pine() -> ArrayMesh:
 
 ## Broadleaf: slim trunk and three overlapping crown blobs (about 110 triangles).
 static func _build_round() -> ArrayMesh:
-	var st: Array = _new_state()
+	var st: TreeBuf = _new_state()
 	var bark: Color = Color(0.36, 0.25, 0.15)
 	_ring_tube(st, 0.0, 3.0, 0.30, 0.16, 6, bark, 0.0)
 	var green: Color = Color(0.24, 0.50, 0.14)
