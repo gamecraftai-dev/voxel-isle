@@ -1,0 +1,47 @@
+shader_type spatial;
+render_mode cull_back, diffuse_lambert, specular_disabled;
+// Smooth terrain (CR-10 draft): colour from height and slope, no textures. Sand near the sea, grass, rock on steep faces, snow high up.
+
+varying vec3 v_w;
+varying vec3 v_n;
+
+float h21(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float vn(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
+}
+
+void vertex() {
+	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_n = NORMAL;
+}
+
+void fragment() {
+	float slope = 1.0 - clamp(v_n.y, 0.0, 1.0);
+	float big = vn(v_w.xz * 0.045);
+	float mid = vn(v_w.xz * 0.35);
+	float fine = vn(v_w.xz * 2.2);
+	vec3 grass_a = vec3(0.26, 0.52, 0.17);
+	vec3 grass_b = vec3(0.42, 0.62, 0.20);
+	vec3 grass = mix(grass_a, grass_b, big * 0.8 + mid * 0.2);
+	vec3 sand = mix(vec3(0.80, 0.72, 0.50), vec3(0.88, 0.80, 0.58), mid);
+	vec3 rock = mix(vec3(0.42, 0.40, 0.38), vec3(0.58, 0.54, 0.50), mid);
+	vec3 dirt = vec3(0.40, 0.30, 0.20);
+	vec3 col = grass;
+	col = mix(col, dirt, smoothstep(0.55, 0.9, big) * 0.35 * (1.0 - smoothstep(0.1, 0.3, slope)));
+	float beach = 1.0 - smoothstep(1.6, 3.4, v_w.y + (big - 0.5) * 2.0);
+	col = mix(col, sand, beach);
+	col = mix(col, rock, smoothstep(0.16, 0.34, slope));
+	float snow = smoothstep(150.0, 175.0, v_w.y + (big - 0.5) * 20.0) * (1.0 - smoothstep(0.35, 0.6, slope));
+	col = mix(col, vec3(0.95, 0.97, 1.0), snow);
+	float near = 1.0 - smoothstep(12.0, 45.0, length(VERTEX));
+	col *= 0.92 + 0.16 * fine * near + 0.08 * mid;
+	col *= mix(0.55, 1.0, smoothstep(-6.0, 0.5, v_w.y)); // wet and dark under the waterline
+	ALBEDO = col;
+	ROUGHNESS = 1.0;
+}

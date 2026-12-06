@@ -1,0 +1,130 @@
+class_name SmoothTerrain
+extends Node3D
+## Smooth Surface Nets terrain around the focus (CR-10 draft). Near chunks have collision; far rings use bigger cells and none.
+
+const RINGS: Array[Dictionary] = [
+	{"scale": 1.0, "from": 0.0, "to": 96.0},
+	{"scale": 2.0, "from": 96.0, "to": 256.0},
+	{"scale": 4.0, "from": 256.0, "to": 640.0},
+	{"scale": 8.0, "from": 640.0, "to": 1500.0},
+]
+const MAX_BUILD_PER_FRAME: int = 6
+
+var focus: Node3D
+var chunks: Dictionary = {} ## Vector4i(ring, cx, cy, cz) -> MeshInstance3D
+var build_ms_total: float = 0.0
+var build_count: int = 0
+var verts_total: int = 0
+var _material: ShaderMaterial
+var _center: Vector2i = Vector2i(1 << 30, 1 << 30)
+var _queue: Array[Vector4i] = []
+var _col_columns: Dictionary = {}
+
+func _ready() -> void:
+	_material = ShaderMaterial.new()
+	_material.shader = load("res://assets/shaders/smooth_terrain.gdshader") as Shader
+
+func _process(_delta: float) -> void:
+	if focus == null:
+		return
+	var c: Vector2i = Vector2i(floori(focus.global_position.x / 16.0), floori(focus.global_position.z / 16.0))
+	if c != _center:
+		_center = c
+		_plan()
+	var n: int = 0
+	while not _queue.is_empty() and n < MAX_BUILD_PER_FRAME:
+		_build(_queue.pop_front())
+		n += 1
+
+## True when the near chunk column under a world position has collision.
+func has_ground(p: Vector3) -> bool:
+	var cx: int = floori(p.x / 16.0)
+	var cz: int = floori(p.z / 16.0)
+	return _col_columns.has(Vector2i(cx, cz))
+
+## True when nothing is waiting to be built.
+func is_settled() -> bool:
+	return _queue.is_empty()
+
+func _plan() -> void:
+	var fp: Vector3 = focus.global_position
+	var want: Dictionary = {}
+	for r: int in range(RINGS.size()):
+		var sc: float = RINGS[r]["scale"]
+		var size: float = 16.0 * sc
+		var from: float = RINGS[r]["from"]
+		var to: float = RINGS[r]["to"]
+		var gx0: int = floori((fp.x - to) / size)
+		var gx1: int = floori((fp.x + to) / size)
+		var gz0: int = floori((fp.z - to) / size)
+		var gz1: int = floori((fp.z + to) / size)
+		for gx: int in range(gx0, gx1 + 1):
+			for gz: int in range(gz0, gz1 + 1):
+				var cx: float = (float(gx) + 0.5) * size
+				var cz: float = (float(gz) + 0.5) * size
+				var d: float = maxf(absf(cx - fp.x), absf(cz - fp.z))
+				if d >= to + size * 0.5 or d + size * 0.5 <= from:
+					continue
+				if TerrainGen.height_f(cx, cz) < -30.0 and r > 1:
+					continue
+				var hmin: float = 1.0e9
+				var hmax: float = -1.0e9
+				for a: int in range(3):
+					for b: int in range(3):
+						var h: float = TerrainGen.height_f((float(gx) + float(a) * 0.5) * size, (float(gz) + float(b) * 0.5) * size)
+						hmin = minf(hmin, h)
+						hmax = maxf(hmax, h)
+				var y0: int = floori((hmin - 3.0 * sc) / size)
+				var y1: int = floori((hmax + 3.0 * sc) / size)
+				for gy: int in range(y0, y1 + 1):
+					want[Vector4i(r, gx, gy, gz)] = true
+	for k: Vector4i in chunks.keys():
+		if not want.has(k):
+			(chunks[k] as MeshInstance3D).queue_free()
+			chunks.erase(k)
+			if k.x == 0:
+				_col_columns.erase(Vector2i(k.y, k.w))
+	_queue.clear()
+	var todo: Array[Vector4i] = []
+	for k: Vector4i in want.keys():
+		if not chunks.has(k):
+			todo.append(k)
+	todo.sort_custom(func(a: Vector4i, b: Vector4i) -> bool: return _dist(a, fp) < _dist(b, fp))
+	_queue = todo
+
+func _dist(k: Vector4i, fp: Vector3) -> float:
+	var size: float = 16.0 * float(RINGS[k.x]["scale"])
+	return Vector2((float(k.y) + 0.5) * size - fp.x, (float(k.w) + 0.5) * size - fp.z).length()
+
+func _build(k: Vector4i) -> void:
+	var sc: float = RINGS[k.x]["scale"]
+	var size: float = 16.0 * sc
+	var t0: int = Time.get_ticks_usec()
+	var data: Dictionary = SurfaceNets.build(Vector3(float(k.y) * size, float(k.z) * size, float(k.w) * size), sc)
+	build_ms_total += float(Time.get_ticks_usec() - t0) / 1000.0
+	build_count += 1
+	if data.is_empty():
+		if k.x == 0:
+			_col_columns[Vector2i(k.y, k.w)] = true
+		return
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = data["verts"]
+	arrays[Mesh.ARRAY_NORMAL] = data["norms"]
+	arrays[Mesh.ARRAY_INDEX] = data["idx"]
+	verts_total += (data["verts"] as PackedVector3Array).size()
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, _material)
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.custom_aabb = AABB(Vector3(float(k.y) * size, float(k.z) * size, float(k.w) * size), Vector3.ONE * size)
+	add_child(mi)
+	chunks[k] = mi
+	if k.x == 0:
+		var body: StaticBody3D = StaticBody3D.new()
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		shape.shape = mesh.create_trimesh_shape()
+		body.add_child(shape)
+		mi.add_child(body)
+		_col_columns[Vector2i(k.y, k.w)] = true

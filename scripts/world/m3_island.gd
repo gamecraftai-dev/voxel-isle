@@ -6,6 +6,7 @@ var rig: CameraRig
 var controls: TouchControls
 var input_state: InputState
 var terrain: TerrainWorld
+var smooth: SmoothTerrain ## smooth Surface Nets ground (CR-10 draft), enabled with VI_SMOOTH=1
 var interaction: BlockInteraction
 var survival: SurvivalController
 ## Tests and evidence runs set this to false so they neither read nor write saved edits.
@@ -22,13 +23,19 @@ func _ready() -> void:
 		BlockEdits.load_all() # edits from the last session
 	_build_environment()
 	terrain = TerrainWorld.new()
-	add_child(terrain)
+	if OS.get_environment("VI_SMOOTH") == "1":
+		smooth = SmoothTerrain.new()
+		add_child(smooth)
+	else:
+		add_child(terrain)
 	var ocean: WaterZone = WaterZone.new()
 	ocean.size_xz = Vector2(6000, 6000)
 	ocean.depth = 80.0
 	add_child(ocean)
 	_spawn_player()
 	terrain.focus = player
+	if smooth != null:
+		smooth.focus = player
 	if OS.get_environment("VI_SHADOWS") != "1":
 		var blob: BlobShadow = BlobShadow.new()
 		blob.target = player
@@ -166,6 +173,13 @@ func _spawn_player() -> void:
 
 func _try_start() -> void:
 	var c: Vector2i = TerrainWorld.chunk_of(player.global_position)
+	if smooth != null:
+		if smooth.has_ground(player.global_position):
+			player.set_physics_process(true)
+			_watch_stuck()
+		else:
+			get_tree().create_timer(0.1).timeout.connect(_try_start)
+		return
 	if terrain.chunks.has(c) and terrain.has_ground(player.global_position):
 		player.set_physics_process(true)
 		_watch_stuck()

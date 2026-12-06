@@ -57,8 +57,10 @@ static func _make_noise(seed_value: int, freq: float, octaves: int, fractal: int
 
 ## Terrain surface height (top solid block) at a world column.
 static func height_at(x: int, z: int) -> int:
-	var fx: float = float(x)
-	var fz: float = float(z)
+	return clampi(int(floor(height_f(float(x), float(z)))), MIN_HEIGHT, MAX_HEIGHT)
+
+## Continuous terrain height at a world position (the smooth surface the voxel heights are floored from).
+static func height_f(fx: float, fz: float) -> float:
 	var wx: float = fx + _warp.get_noise_2d(fx, fz) * 60.0
 	var wz: float = fz + _warp.get_noise_2d(fx + 500.0, fz - 500.0) * 60.0
 	var d: float = sqrt(wx * wx + wz * wz) / ISLAND_RADIUS
@@ -68,8 +70,7 @@ static func height_at(x: int, z: int) -> int:
 	var base: float = lerpf(-48.0, 5.0, mask) + cont * 7.0 * mask
 	var hills: float = _detail.get_noise_2d(fx, fz) * 2.5 * mask
 	var mount: float = mask * mask * pow(ridge, 2.4) * 278.0 * clampf(cont + 0.7, 0.0, 1.0)
-	var h: float = base + hills + mount
-	return clampi(int(floor(h)), MIN_HEIGHT, MAX_HEIGHT)
+	return clampf(base + hills + mount, float(MIN_HEIGHT), float(MAX_HEIGHT))
 
 ## Block type of the top surface for a column height.
 static func surface_block(h: int, x: int = 0, z: int = 0) -> int:
