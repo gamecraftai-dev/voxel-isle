@@ -7,6 +7,7 @@ func check(name: String, ok: bool) -> void:
 		fails += 1
 func _initialize() -> void:
 	var island = load("res://scripts/world/m3_island.gd").new()
+	island.persist_edits = false
 	root.add_child(island)
 	await create_timer(0.5).timeout
 	check("island has survival controller", island.survival != null and island.survival.stats.alive)

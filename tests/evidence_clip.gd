@@ -24,6 +24,7 @@ func _ready() -> void:
 	else:
 		shot_times = {3.0: "shore", 12.0: "wade", 20.0: "swim"}
 	island = (load("res://scenes/world/m3_island.tscn") as PackedScene).instantiate()
+	island.persist_edits = false
 	add_child(island)
 
 func _process(delta: float) -> void:

@@ -19,6 +19,7 @@ func _ready() -> void:
 		duration = float(args[1])
 	DirAccess.make_dir_recursive_absolute(out_path.get_base_dir())
 	island = (load("res://scenes/world/m3_island.tscn") as PackedScene).instantiate()
+	island.persist_edits = false
 	add_child(island)
 
 func _process(delta: float) -> void:

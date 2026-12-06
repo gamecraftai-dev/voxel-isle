@@ -8,10 +8,14 @@ var input_state: InputState
 var terrain: TerrainWorld
 var interaction: BlockInteraction
 var survival: SurvivalController
+## Tests and evidence runs set this to false so they neither read nor write saved edits.
+var persist_edits: bool = true
 var death_screen: DeathScreen
 
 func _ready() -> void:
 	TerrainGen.setup()
+	if persist_edits:
+		BlockEdits.load_all() # edits from the last session
 	_build_environment()
 	terrain = TerrainWorld.new()
 	add_child(terrain)
@@ -47,6 +51,10 @@ func _ready() -> void:
 	layer.add_child(death_screen)
 	survival.died.connect(_on_died)
 	death_screen.respawn_pressed.connect(_on_respawn)
+
+func _notification(what: int) -> void:
+	if persist_edits and (what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST):
+		BlockEdits.save_all()
 
 func _on_died(cause: String) -> void:
 	player.set_physics_process(false)

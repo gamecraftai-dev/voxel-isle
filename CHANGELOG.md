@@ -34,3 +34,4 @@ Player controller, camera, multi-touch controls, water movement. See docs/MODULE
 - Warmth and Fear targets are neutral for now (no day/night, regions or creatures yet). Cause-of-death ledger line and tip are placeholder original text.
 - Tests: tests/test_m5_stats.gd (13), tests/test_m5_wire.gd (5). Linux only, nothing DONE on device.
 - Not started in M5: food and drink items (Module 6), bleeding and injuries (9.6), weather, Lost Pack on death (4.5).
+- Claude review fixes (see docs/CLAUDE_REVIEW_M4.md): requeue of dropped chunk/LOD jobs, edits during a chunk build, collapse support re-check, atomic chunk saves, player-width placement check, stale-result drop, 4 ms mesh-apply budget, LOD floori. Edit save/load is now wired into the game (it was not before; earlier M4 reports overstated it). Not tested on a device.

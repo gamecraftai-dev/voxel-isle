@@ -94,12 +94,16 @@ static func save_chunk(key: Vector2i, dir: String = SAVE_DIR) -> void:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
 		return
-	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	var tmp: String = path + ".tmp" # written first, then renamed, so a kill mid-write cannot truncate the real file
+	var f: FileAccess = FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
-		push_error("BlockEdits.save_chunk: cannot write %s (error %d)" % [path, FileAccess.get_open_error()])
+		push_error("BlockEdits.save_chunk: cannot write %s (error %d)" % [tmp, FileAccess.get_open_error()])
 		return
 	f.store_var(edits)
 	f.close()
+	if DirAccess.rename_absolute(tmp, path) != OK:
+		DirAccess.remove_absolute(path)
+		DirAccess.rename_absolute(tmp, path)
 
 ## Saves every edited chunk. Returns the number of files written.
 static func save_all(dir: String = SAVE_DIR) -> int:

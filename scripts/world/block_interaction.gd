@@ -88,12 +88,14 @@ func schedule_collapse(broken: Vector3i) -> void:
 	var loose: Array[Vector3i] = find_floating(broken)
 	if loose.is_empty():
 		return
-	get_tree().create_timer(COLLAPSE_DELAY).timeout.connect(_collapse.bind(loose))
+	get_tree().create_timer(COLLAPSE_DELAY).timeout.connect(_collapse.bind(broken))
 
-func _collapse(cells: Array[Vector3i]) -> void:
-	for c: Vector3i in cells:
-		if BlockEdits.get_block(c.x, c.y, c.z) != TerrainGen.Block.AIR:
-			terrain.edit_block(c.x, c.y, c.z, TerrainGen.Block.AIR)
+func _collapse(broken: Vector3i) -> void:
+	if not is_instance_valid(terrain):
+		return
+	# Support is checked again now, so a block placed during the delay can save the cluster.
+	for c: Vector3i in find_floating(broken):
+		terrain.edit_block(c.x, c.y, c.z, TerrainGen.Block.AIR)
 
 ## Placed blocks next to `broken` that touch no natural, unedited solid block, found by a bounded flood fill.
 static func find_floating(broken: Vector3i) -> Array[Vector3i]:
@@ -138,7 +140,8 @@ func _inside_player(c: Vector3i) -> bool:
 	if player == null:
 		return false
 	var p: Vector3 = player.global_position
-	return c.x == floori(p.x) and c.z == floori(p.z) and (c.y == floori(p.y) or c.y == floori(p.y + 1.0))
+	var r: float = Player.RADIUS
+	return c.x + 1 > p.x - r and c.x < p.x + r and c.z + 1 > p.z - r and c.z < p.z + r and c.y + 1 > p.y and c.y < p.y + player.body_height()
 
 ## Refreshes the target from the camera and moves the ghost box.
 func update_target(cam: Camera3D) -> void:

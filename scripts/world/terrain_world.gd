@@ -8,6 +8,7 @@ const NEAR_RADIUS: int = 3
 const LOD_RADIUS_BLOCKS: int = 1100
 const LOD_SIZE: int = LodMesher.TILE
 const MAX_APPLY_PER_FRAME: int = 3
+const APPLY_BUDGET_USEC: int = 4000 ## stop applying meshes after 4 ms in a frame (at least one is always applied)
 
 var focus: Node3D
 var chunks: Dictionary = {}
@@ -21,7 +22,7 @@ var _mutex: Mutex = Mutex.new()
 var _sem: Semaphore = Semaphore.new()
 var _jobs: Array[Vector3i] = []
 var _lod_jobs: Array[Vector2i] = []
-var _rebuild_jobs: Array[Vector2i] = []
+var _rebuild_jobs: Array[Vector3i] = []
 var _done: Array[Dictionary] = []
 var _busy: bool = false
 var _quit: bool = false
@@ -88,11 +89,18 @@ func edit_block(x: int, y: int, z: int, block: int) -> Vector2i:
 		touched.append(key + Vector2i(0, 1))
 	_mutex.lock()
 	for k: Vector2i in touched:
-		if chunks.has(k) and not _rebuild_jobs.has(k):
-			_rebuild_jobs.append(k)
+		if (chunks.has(k) or _requested.has(k)) and not _has_rebuild(k):
+			var d: Vector2i = k - _last_center if _last_center.x != (1 << 30) else Vector2i.ZERO
+			_rebuild_jobs.append(Vector3i(k.x, k.y, d.x * d.x + d.y * d.y))
 	_mutex.unlock()
 	_sem.post()
 	return key
+
+func _has_rebuild(k: Vector2i) -> bool:
+	for j: Vector3i in _rebuild_jobs:
+		if j.x == k.x and j.y == k.y:
+			return true
+	return false
 
 ## True when no jobs or results are pending.
 func is_settled() -> bool:
@@ -104,6 +112,15 @@ func is_settled() -> bool:
 
 func _queue_around(c: Vector2i) -> void:
 	var r: int = render_distance
+	# Jobs not yet started are dropped below, so free their keys first or they would never be requested again.
+	_mutex.lock()
+	for w0: Vector3i in _jobs:
+		_requested.erase(Vector2i(w0.x, w0.y))
+	for t0: Vector2i in _lod_jobs:
+		_lod_requested.erase(t0)
+	_jobs.clear()
+	_lod_jobs.clear()
+	_mutex.unlock()
 	var wanted: Array[Vector3i] = []
 	for dx: int in range(-r, r + 1):
 		for dz: int in range(-r, r + 1):
@@ -119,7 +136,7 @@ func _queue_around(c: Vector2i) -> void:
 	var lod_wanted: Array[Vector2i] = []
 	var lc: Vector2i = Vector2i(floori(focus.global_position.x / LOD_SIZE), floori(focus.global_position.z / LOD_SIZE))
 	var lr: int = LOD_RADIUS_BLOCKS / LOD_SIZE + 1
-	var inner: float = float(r * SIZE) + 0.0
+	var inner: float = float(r * SIZE)
 	for dx2: int in range(-lr, lr + 1):
 		for dz2: int in range(-lr, lr + 1):
 			var key2: Vector2i = Vector2i(lc.x + dx2, lc.y + dz2)
@@ -132,7 +149,6 @@ func _queue_around(c: Vector2i) -> void:
 			_lod_requested[key2] = true
 			lod_wanted.append(key2)
 	_mutex.lock()
-	_jobs.clear()
 	for w: Vector3i in wanted:
 		_jobs.append(w)
 	for t: Vector2i in lod_wanted:
@@ -172,8 +188,7 @@ func _worker() -> void:
 			var kind: int = 0
 			var rebuild: bool = false
 			if not _rebuild_jobs.is_empty():
-				var rk: Vector2i = _rebuild_jobs.pop_front()
-				chunk_job = Vector3i(rk.x, rk.y, 0)
+				chunk_job = _rebuild_jobs.pop_front()
 				kind = 1
 				rebuild = true
 			elif not _jobs.is_empty():
@@ -205,19 +220,25 @@ func _worker() -> void:
 			_mutex.unlock()
 
 func _apply_results() -> void:
-	var batch: Array[Dictionary] = []
-	_mutex.lock()
-	while not _done.is_empty() and batch.size() < MAX_APPLY_PER_FRAME:
-		batch.append(_done.pop_front())
-	_mutex.unlock()
-	for data: Dictionary in batch:
+	var start: int = Time.get_ticks_usec()
+	var applied: int = 0
+	while applied < MAX_APPLY_PER_FRAME and (applied == 0 or Time.get_ticks_usec() - start < APPLY_BUDGET_USEC):
+		_mutex.lock()
+		var data: Dictionary = {} if _done.is_empty() else _done.pop_front()
+		_mutex.unlock()
+		if data.is_empty():
+			return
 		_add_mesh(data)
+		applied += 1
 
 func _add_mesh(data: Dictionary) -> void:
 	var key: Vector2i = data["key"]
 	var is_lod: bool = data["lod"]
 	var store: Dictionary = lod_tiles if is_lod else chunks
 	var replace: bool = data.get("replace", false)
+	var still_wanted: bool = (_lod_requested.has(key) or lod_tiles.has(key)) if is_lod else (_requested.has(key) or chunks.has(key))
+	if not still_wanted:
+		return # unloaded while it was being built
 	if store.has(key):
 		if not replace:
 			return
