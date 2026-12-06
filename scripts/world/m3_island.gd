@@ -23,7 +23,7 @@ func _ready() -> void:
 		BlockEdits.load_all() # edits from the last session
 	_build_environment()
 	terrain = TerrainWorld.new()
-	if OS.get_environment("VI_SMOOTH") == "1":
+	if OS.get_environment("VI_SMOOTH") == "1" or OS.has_feature("smooth"):
 		smooth = SmoothTerrain.new()
 		add_child(smooth)
 	else:
@@ -96,7 +96,7 @@ func _ready() -> void:
 		qa.survival = survival
 		qa.input = input_state
 		add_child(qa)
-	if OS.get_environment("VI_FLY") == "1" and (OS.has_feature("qa") or OS.get_environment("VI_QA") == "1"):
+	if (OS.get_environment("VI_FLY") == "1" or OS.has_feature("fly")) and (OS.has_feature("qa") or OS.get_environment("VI_QA") == "1"):
 		var fly: QaFlythrough = QaFlythrough.new()
 		fly.player = player
 		add_child(fly)
