@@ -7,7 +7,7 @@ const REST_DEG: float = -35.0
 const SWING_DEG: float = -105.0
 const SWING_HZ: float = 3.0
 ## Rotation of the tool model in the hand bone's frame (hand bone Y runs along the arm toward the fingers).
-const GRIP_DEG: Vector3 = Vector3(130.0, 180.0, 0.0)
+const GRIP_DEG: Vector3 = Vector3(110.0, 180.0, 0.0)
 ## Scale of the axe on the rig, and the point on its handle (model units) that sits in the middle of the fist.
 const RIG_SCALE: float = 1.4
 const GRIP_POINT: Vector3 = Vector3(0.0, -0.01, 0.0)
