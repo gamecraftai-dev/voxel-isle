@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back, diffuse_lambert, specular_disabled;
+render_mode cull_back, diffuse_lambert;
 // Natural low-poly trees (CR-10 draft). Vertex colour is the albedo. Crowns sway with height; trunks stay put.
 
 varying float v_sway;
@@ -14,5 +14,8 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = COLOR.rgb;
-	ROUGHNESS = 1.0;
+	ROUGHNESS = 0.55 + 0.4 * (1.0 - COLOR.a);
+	SPECULAR = 0.35;
+	RIM = 0.5 * COLOR.a;
+	RIM_TINT = 0.6;
 }

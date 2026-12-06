@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back, diffuse_lambert, specular_disabled;
+render_mode cull_back, diffuse_lambert;
 // Smooth terrain (CR-10 draft): colour from height and slope, no textures. Sand near the sea, grass, rock on steep faces, snow high up.
 
 varying vec3 v_w;
@@ -42,6 +42,8 @@ void fragment() {
 	float near = 1.0 - smoothstep(12.0, 45.0, length(VERTEX));
 	col *= 0.92 + 0.16 * fine * near + 0.08 * mid;
 	col *= mix(0.55, 1.0, smoothstep(-6.0, 0.5, v_w.y)); // wet and dark under the waterline
+	float wet = (1.0 - smoothstep(0.2, 1.6, v_w.y)) * smoothstep(-0.5, 0.0, v_w.y); // damp sand at the waterline
 	ALBEDO = col;
-	ROUGHNESS = 1.0;
+	ROUGHNESS = mix(0.95, 0.3, max(wet, snow * 0.7));
+	SPECULAR = mix(0.25, 0.7, max(wet, snow));
 }

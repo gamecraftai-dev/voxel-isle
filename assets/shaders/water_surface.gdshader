@@ -37,6 +37,8 @@ void fragment() {
 	vec3 col = mix(body, sky, clamp(fres * 0.95 + 0.06, 0.0, 1.0));
 	float spec = pow(clamp(dot(r, normalize(sun_dir)), 0.0, 1.0), 220.0);
 	col += sun_color * spec * 1.4;
+	float tw = sin(dot(p, vec2(7.3, 5.1)) + TIME * 4.0) * sin(dot(p, vec2(-4.7, 8.9)) - TIME * 3.3); // twinkle: sparkles flash on the glitter path
+	col += sun_color * pow(clamp(dot(r, normalize(sun_dir)), 0.0, 1.0), 40.0) * smoothstep(0.55, 0.95, tw) * 1.2;
 	ALBEDO = col;
 	ALPHA = clamp(0.70 + fres * 0.25 + spec * 0.3, 0.0, 0.94);
 }
