@@ -18,13 +18,13 @@ static func build(cx: int, cz: int, with_collision: bool) -> Dictionary:
 	var out: Dictionary = {
 		"verts": PackedVector3Array(), "normals": PackedVector3Array(), "colors": PackedColorArray(),
 		"indices": PackedInt32Array(), "faces": PackedVector3Array(), "quads": 0, "area": 0.0, "uvs": PackedVector2Array(),
-		"_hs": hs,
+		"_hs": hs, "_ox": ox, "_oz": oz,
 	}
 	var tops: PackedInt32Array = PackedInt32Array()
 	tops.resize(SIZE * SIZE)
 	for x: int in SIZE:
 		for z: int in SIZE:
-			tops[x * SIZE + z] = TerrainGen.surface_block(hs[(x + 1) * PAD + z + 1])
+			tops[x * SIZE + z] = TerrainGen.surface_block(hs[(x + 1) * PAD + z + 1], ox + x, oz + z)
 	for z: int in SIZE:
 		var x: int = 0
 		while x < SIZE:
@@ -119,7 +119,10 @@ static func _quad(out: Dictionary, o: Vector3, a: Vector3, b: Vector3, n: Vector
 	for i: int in 4:
 		normals.append(n)
 		var shade: float = _ao(out, vs[i], o, n)
-		colors.append(Color(c.r * shade, c.g * shade, c.b * shade, c.a))
+		var tn: Color = Color.WHITE
+		if out.has("_ox"):
+			tn = TerrainGen.tint_at(block, float(out["_ox"] as int) + vs[i].x, float(out["_oz"] as int) + vs[i].z)
+		colors.append(Color(c.r * shade * tn.r, c.g * shade * tn.g, c.b * shade * tn.b, c.a))
 	idx.append(base_index)
 	idx.append(base_index + 1)
 	idx.append(base_index + 2)

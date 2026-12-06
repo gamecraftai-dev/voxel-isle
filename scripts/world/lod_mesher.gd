@@ -29,8 +29,12 @@ static func build(tx: int, tz: int) -> Dictionary:
 			var hx: float = hs[mini(i + 1, n - 1) * n + j] - hs[maxi(i - 1, 0) * n + j]
 			var hz: float = hs[i * n + mini(j + 1, n - 1)] - hs[i * n + maxi(j - 1, 0)]
 			normals.append(Vector3(-hx, 2.0 * STRIDE, -hz).normalized())
-			var top: int = TerrainGen.surface_block(floori(h + SINK - 1.0))
-			colors.append(TerrainGen.BLOCK_COLORS[top])
+			var wx: int = ox + i * STRIDE
+			var wz: int = oz + j * STRIDE
+			var top: int = TerrainGen.surface_block(floori(h + SINK - 1.0), wx, wz)
+			var lc: Color = TerrainGen.BLOCK_COLORS[top]
+			var tn: Color = TerrainGen.tint_at(top, float(wx), float(wz))
+			colors.append(Color(clampf(lc.r * tn.r, 0.0, 1.0), clampf(lc.g * tn.g, 0.0, 1.0), clampf(lc.b * tn.b, 0.0, 1.0)))
 	for i: int in CELLS:
 		for j: int in CELLS:
 			var a: int = i * n + j

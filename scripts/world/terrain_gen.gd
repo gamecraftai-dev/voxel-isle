@@ -72,14 +72,47 @@ static func height_at(x: int, z: int) -> int:
 	return clampi(int(floor(h)), MIN_HEIGHT, MAX_HEIGHT)
 
 ## Block type of the top surface for a column height.
-static func surface_block(h: int) -> int:
+static func surface_block(h: int, x: int = 0, z: int = 0) -> int:
 	if h <= 2:
 		return Block.SAND if h > -45 else Block.GRAVEL
 	if h >= 215:
 		return Block.SNOW
 	if h >= 150:
 		return Block.STONE
+	var p: float = patch(x, z)
+	if h >= 3 and h <= 8 and p > 0.55:
+		return Block.CLAY # damp clay near the shore
+	if h > 8 and p > 0.62:
+		return Block.DIRT # bare earth patches
+	if h > 14 and p < -0.66:
+		return Block.GRAVEL # rocky outcrops
 	return Block.GRASS
+
+## Smooth deterministic 2D pattern in about [-1, 1] used for ground patches and tint (no noise object, thread safe).
+static func patch(x: int, z: int) -> float:
+	var fx: float = float(x)
+	var fz: float = float(z)
+	return clampf(sin(fx * 0.071 + sin(fz * 0.043) * 2.0) * 0.6 + sin(fz * 0.059 + sin(fx * 0.037) * 2.3) * 0.5 + sin((fx - fz) * 0.17) * 0.25, -1.0, 1.0)
+
+## Colour tint for a block at a world position: varied greens, earth, rock and sand tones.
+static func tint_at(block: int, x: float, z: float) -> Color:
+	var a: float = patch(int(x), int(z))
+	var b: float = patch(int(z * 1.7) + 91, int(x * 1.3) - 47)
+	match block:
+		Block.GRASS:
+			var c: Color = Color(0.82, 1.06, 0.78).lerp(Color(1.18, 1.08, 0.62), clampf(a * 0.8 + 0.4, 0.0, 1.0))
+			return c.lerp(Color(0.62, 0.86, 0.68), clampf(b * 1.2 - 0.3, 0.0, 1.0))
+		Block.LEAVES:
+			return Color(0.80, 1.05, 0.72).lerp(Color(1.25, 1.10, 0.55), clampf(b * 0.9 + 0.2, 0.0, 1.0))
+		Block.STONE:
+			return Color(0.95, 0.92, 0.90).lerp(Color(0.74, 0.88, 0.72), clampf(a * 1.4, 0.0, 1.0)) # moss
+		Block.DIRT:
+			return Color(1.15, 0.95, 0.80).lerp(Color(0.80, 0.72, 0.68), clampf(b * 0.8 + 0.4, 0.0, 1.0))
+		Block.SAND:
+			return Color(1.0, 0.97, 0.92).lerp(Color(1.08, 0.95, 0.80), clampf(a * 0.8 + 0.4, 0.0, 1.0))
+		Block.GRAVEL:
+			return Color(0.95, 0.95, 1.0).lerp(Color(1.1, 1.0, 0.9), clampf(b * 0.8 + 0.4, 0.0, 1.0))
+	return Color.WHITE
 
 ## Block type at depth below the surface (0 is the surface block).
 static func block_for_depth(top: int, depth: int) -> int:
@@ -106,7 +139,7 @@ static func tree_in_cell(cx: int, cz: int) -> Dictionary:
 		var tx: int = cx * TREE_CELL + 2 + (hsh >> 8) % 3
 		var tz: int = cz * TREE_CELL + 2 + (hsh >> 12) % 3
 		var g: int = height_at(tx, tz)
-		if g >= 3 and g <= 140 and surface_block(g) == Block.GRASS:
+		if g >= 3 and g <= 140 and surface_block(g, tx, tz) == Block.GRASS:
 			tree = {"x": tx, "z": tz, "ground": g, "top": g + 4 + (hsh >> 16) % 6, "kind": (hsh >> 20) % 4, "bdir": (hsh >> 24) % 4, "bh": 2 + (hsh >> 26) % 2}
 	_tree_mutex.lock()
 	_tree_cache[key] = tree
@@ -162,7 +195,7 @@ static func block_at(x: int, y: int, z: int) -> int:
 	var h: int = height_at(x, z)
 	if y > h:
 		return tree_block(x, y, z) if y <= h + 24 else Block.AIR
-	return block_for_depth(surface_block(h), h - y)
+	return block_for_depth(surface_block(h, x, z), h - y)
 
 ## Finds a beach spawn on the western shore: first dry column walking inland from the sea.
 static func find_spawn() -> Vector3:

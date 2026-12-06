@@ -81,4 +81,6 @@ static func _face(out: Dictionary, c: Vector3i, d: Vector3i, block: int, ox: int
 		o = Vector3(x, y, z)
 		a = Vector3(1, 0, 0)
 		b = Vector3(0, 1, 0)
+	out["_ox"] = ox
+	out["_oz"] = oz
 	ChunkMesher._quad(out, o, a, b, Vector3(d), block, c.x, c.z, coll)
