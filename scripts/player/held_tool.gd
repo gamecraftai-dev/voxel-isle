@@ -7,7 +7,12 @@ const REST_DEG: float = -35.0
 const SWING_DEG: float = -105.0
 const SWING_HZ: float = 3.0
 ## Rotation of the tool model in the hand bone's frame (hand bone Y runs along the arm toward the fingers).
-const GRIP_DEG: Vector3 = Vector3(180.0, 0.0, 0.0)
+const GRIP_DEG: Vector3 = Vector3(90.0, 0.0, 0.0)
+## Scale of the axe on the rig, and the point on its handle (model units) that sits in the middle of the fist.
+const RIG_SCALE: float = 1.6
+const GRIP_POINT: Vector3 = Vector3(0.0, 0.1, 0.0)
+## Distance from the hand bone origin to the middle of the fist box along the bone.
+const FIST_OFFSET: float = 0.07
 
 var swinging: bool = false
 var _t: float = 0.0
@@ -29,7 +34,8 @@ static func attach(model: Node3D) -> HeldTool:
 	mesh.scale = Vector3.ONE * 1.5
 	if on_hand:
 		mesh.rotation_degrees = GRIP_DEG
-		mesh.scale = Vector3.ONE * 2.0
+		mesh.scale = Vector3.ONE * RIG_SCALE
+		mesh.position = Vector3(0, FIST_OFFSET, 0) - mesh.transform.basis * (GRIP_POINT * RIG_SCALE) # handle runs through the fist
 	h.add_child(mesh)
 	(hand if on_hand else model).add_child(h)
 	return h
