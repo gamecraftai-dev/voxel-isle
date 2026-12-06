@@ -15,7 +15,7 @@ const FREQ_MUL: float = 1.0
 const VOLCANOES: Array[Vector3] = [Vector3(420.0, 0.0, -520.0), Vector3(-380.0, 0.0, 600.0), Vector3(1500.0, 0.0, 900.0), Vector3(-1300.0, 0.0, -1500.0), Vector3(900.0, 0.0, -1900.0), Vector3(3600.0, 0.0, 2500.0), Vector3(-3800.0, 0.0, 1800.0), Vector3(2400.0, 0.0, -4000.0), Vector3(-2500.0, 0.0, -3600.0), Vector3(300.0, 0.0, 4800.0), Vector3(5200.0, 0.0, -800.0)] ## x, z, radius is VOLCANO_R
 const VOLCANO_R: float = 620.0
 const VOLCANO_H: float = 540.0 ## cone height in metres (owner VN 15:30: huge volcanoes)
-const ISLETS: Array[Vector3] = [Vector3(7643, 2364, 260), Vector3(4793, 6703, 180), Vector3(-1093, 8409, 320), Vector3(-5899, 5404, 220), Vector3(-8158, 1163, 150), Vector3(-7192, -4493, 300), Vector3(-3206, -7329, 200), Vector3(2337, -7902, 280), Vector3(6577, -5353, 170), Vector3(7866, -1457, 240)] ## x, z, radius: small islands about 1 km off the main coast
+const ISLETS: Array[Vector3] = [Vector3(9115, 1848, 900), Vector3(6061, 6241, 160), Vector3(2146, 9562, 420), Vector3(-2877, 8422, 230), Vector3(-7611, 5685, 700), Vector3(-8763, 805, 140), Vector3(-8878, -4381, 520), Vector3(-5231, -7446, 300), Vector3(-119, -9599, 820), Vector3(4170, -7863, 190), Vector3(7846, -5176, 380), Vector3(9833, -1822, 260)] ## x, z, radius: islands of many sizes 1 to 3 km off the main coast, shapes bent by noise
 const BLOCK_COLORS: Array[Color] = [
 	Color(0, 0, 0),
 	Color(0.30, 0.62, 0.28),
@@ -93,7 +93,7 @@ static func biome_w(x: float, z: float) -> Vector2:
 ## True when a world position is within margin metres of a small island.
 static func near_islet(x: float, z: float, margin: float) -> bool:
 	for isl: Vector3 in ISLETS:
-		if Vector2(x - isl.x, z - isl.y).length() < isl.z + margin:
+		if Vector2(x - isl.x, z - isl.y).length() < isl.z * 1.6 + margin:
 			return true
 	return false
 
@@ -141,9 +141,9 @@ static func height_f(fx: float, fz: float) -> float:
 			var crater: float = smoothstep(0.1, 0.0, r) * 70.0
 			h += cone - crater
 	for isl: Vector3 in ISLETS:
-		var q: float = 1.0 - Vector2(fx - isl.x, fz - isl.y).length() / isl.z
+		var q: float = 1.0 - Vector2(fx - isl.x, fz - isl.y).length() / (isl.z * (1.0 + 0.5 * _cont.get_noise_2d(fx + 900.0, fz - 300.0)))
 		if q > 0.0:
-			var ih: float = lerpf(-46.0, 22.0, smoothstep(0.0, 0.55, q)) + _low.get_noise_2d(fx, fz) * 6.0 * q + _detail.get_noise_2d(fx, fz) * 1.5 * q
+			var ih: float = lerpf(-46.0, 22.0 + isl.z * 0.07, smoothstep(0.0, 0.55, q)) + _low.get_noise_2d(fx, fz) * 6.0 * q + _detail.get_noise_2d(fx, fz) * 1.5 * q
 			h = maxf(h, ih)
 	return clampf(h, float(MIN_HEIGHT), float(MAX_HEIGHT))
 

@@ -9,7 +9,7 @@ const RINGS: Array[Dictionary] = [
 	{"scale": 8.0, "n": 32, "from": 320.0, "to": 704.0},
 	{"scale": 16.0, "n": 32, "from": 704.0, "to": 1700.0},
 	{"scale": 32.0, "n": 32, "from": 1700.0, "to": 3700.0},
-	{"scale": 64.0, "n": 32, "from": 3700.0, "to": 9600.0},
+	{"scale": 64.0, "n": 32, "from": 3700.0, "to": 11200.0},
 ]
 const MAX_BUILD_PER_FRAME: int = 6
 
