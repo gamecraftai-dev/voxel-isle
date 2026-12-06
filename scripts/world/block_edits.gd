@@ -117,6 +117,8 @@ static func save_all(dir: String = SAVE_DIR) -> int:
 ## Loads every chunk file from the save folder. Returns the chunk keys that were loaded.
 static func load_all(dir: String = SAVE_DIR) -> Array[Vector2i]:
 	var loaded: Array[Vector2i] = []
+	if not DirAccess.dir_exists_absolute(dir):
+		return loaded # first run: nothing saved yet, no error
 	for fn: String in DirAccess.get_files_at(dir):
 		if not fn.begins_with("c_") or not fn.ends_with(".dat"):
 			continue
