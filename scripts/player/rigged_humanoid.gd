@@ -7,7 +7,12 @@ const GLB: String = "res://assets/animations/ual_standard.glb"
 const SKIN: Color = Color(0.87, 0.68, 0.52)
 const SHIRT: Color = Color(0.2, 0.45, 0.8)
 const PANTS: Color = Color(0.25, 0.25, 0.3)
+const FACE_Z: float = 0.175 ## front face of the head box in the head bone frame
 const HAIR: Color = Color(0.17, 0.10, 0.06)
+const VEST: Color = Color(0.45, 0.28, 0.14)
+const SCARF: Color = Color(0.75, 0.2, 0.15)
+const EYE: Color = Color(0.08, 0.06, 0.05)
+const MOUTH: Color = Color(0.55, 0.22, 0.2)
 const SHOE: Color = Color(0.32, 0.2, 0.1)
 ## bone, size (x, length along the bone, z), offset along the bone, colour
 const PARTS: Array = [
@@ -17,6 +22,11 @@ const PARTS: Array = [
 	["DEF-head", Vector3(0.37, 0.1, 0.37), 0.3, HAIR], ["DEF-head", Vector3(0.37, 0.26, 0.09), Vector3(0, 0.17, -0.14), HAIR],
 	["DEF-head", Vector3(0.09, 0.2, 0.3), Vector3(0.14, 0.2, 0.0), HAIR], ["DEF-head", Vector3(0.09, 0.2, 0.3), Vector3(-0.14, 0.2, 0.0), HAIR],
 	["DEF-hips", Vector3(0.39, 0.06, 0.26), -0.02, SHOE],
+	["DEF-spine.002", Vector3(0.43, 0.17, 0.27), 0.07, VEST],
+	["DEF-shin.L", Vector3(0.17, 0.17, 0.18), 0.32, SHOE], ["DEF-shin.R", Vector3(0.17, 0.17, 0.18), 0.32, SHOE],
+	["DEF-forearm.L", Vector3(0.14, 0.07, 0.14), 0.24, SCARF], ["DEF-forearm.R", Vector3(0.14, 0.07, 0.14), 0.24, SCARF],
+	["DEF-head", Vector3(0.06, 0.06, 0.02), Vector3(0.08, 0.14, FACE_Z), EYE], ["DEF-head", Vector3(0.06, 0.06, 0.02), Vector3(-0.08, 0.14, FACE_Z), EYE],
+	["DEF-head", Vector3(0.12, 0.035, 0.02), Vector3(0, 0.05, FACE_Z), MOUTH],
 	["DEF-upper_arm.L", Vector3(0.15, 0.28, 0.15), 0.14, SHIRT], ["DEF-forearm.L", Vector3(0.13, 0.27, 0.13), 0.135, SKIN],
 	["DEF-hand.L", Vector3(0.11, 0.14, 0.13), 0.07, SKIN],
 	["DEF-upper_arm.R", Vector3(0.15, 0.28, 0.15), 0.14, SHIRT], ["DEF-forearm.R", Vector3(0.13, 0.27, 0.13), 0.135, SKIN],
